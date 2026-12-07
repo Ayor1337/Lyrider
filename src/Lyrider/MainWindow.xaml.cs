@@ -47,6 +47,8 @@ public sealed partial class MainWindow : Window
     // 主窗口和任务栏共用；目录在 ApplySettings 里随缓存位置设置更新。
     private readonly ArtworkCache _artworkCache = new(null);
     private readonly ConnectionStatusTracker _connectionStatus = new();
+    private int _connectionPillVersion;
+    private bool _isConnectionPillHiding;
     private readonly CiderService _ciderService;
     private readonly CiderPlaybackSocket _playbackSocket = new();
     private readonly NextTrackLyricsPreloader _nextTrackLyricsPreloader;
@@ -689,10 +691,52 @@ public sealed partial class MainWindow : Window
         var message = _connectionStatus.State is null
             ? AppText.Get("正在连接…", "Connecting…")
             : _connectionStatus.Message;
-        ConnectionStatusMenuItem.Text = message;
-        ConnectionStatusIcon.Foreground = (Brush)RootGrid.Resources[display.BrushKey];
+        var brush = (Brush)RootGrid.Resources[display.BrushKey];
         SettingsConnectionStatusText.Text = message;
-        SettingsConnectionStatusIcon.Foreground = ConnectionStatusIcon.Foreground;
+        SettingsConnectionStatusIcon.Foreground = brush;
+        if (_connectionStatus.State == CiderConnectionState.Connected)
+        {
+            HideConnectionStatusPill();
+        }
+        else
+        {
+            ShowConnectionStatusPill(message, brush);
+        }
+    }
+
+    private void ShowConnectionStatusPill(string message, Brush brush)
+    {
+        _connectionPillVersion++;
+        ConnectionStatusText.Text = message;
+        ConnectionStatusIcon.Foreground = brush;
+        AutomationProperties.SetName(ConnectionStatusPill, message);
+        if (ConnectionStatusPill.Visibility == Visibility.Collapsed || _isConnectionPillHiding)
+        {
+            _isConnectionPillHiding = false;
+            ConnectionStatusPill.Visibility = Visibility.Visible;
+            _ = UiMotion.EnterAsync(ConnectionStatusPill, new Vector2(0, -6), 240);
+        }
+    }
+
+    private async void HideConnectionStatusPill()
+    {
+        if (ConnectionStatusPill.Visibility == Visibility.Collapsed || _isConnectionPillHiding)
+        {
+            return;
+        }
+
+        var version = ++_connectionPillVersion;
+        _isConnectionPillHiding = true;
+        await UiMotion.ExitAsync(ConnectionStatusPill, new Vector2(0, -6), 200);
+        if (version != _connectionPillVersion)
+        {
+            // A newer state re-showed the pill while it was fading out.
+            return;
+        }
+
+        _isConnectionPillHiding = false;
+        ConnectionStatusPill.Visibility = Visibility.Collapsed;
+        UiMotion.Reset(ConnectionStatusPill);
     }
 
     private void ShowIdlePlayerText()
@@ -2580,10 +2624,9 @@ public sealed partial class MainWindow : Window
         }
         else
         {
-            ConnectionStatusMenuItem.Text = AppText.Get(
-                "无法读取已保存的 Token",
-                "Could not read the saved token");
-            ConnectionStatusIcon.Foreground = (Brush)RootGrid.Resources["DisconnectedBrush"];
+            ShowConnectionStatusPill(
+                AppText.Get("无法读取已保存的 Token", "Could not read the saved token"),
+                (Brush)RootGrid.Resources["DisconnectedBrush"]);
         }
 
         if (_musixmatchKeyStore.TryLoad(out var savedKey))
