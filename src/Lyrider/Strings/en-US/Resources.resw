@@ -6,7 +6,6 @@
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
   <data name="Main_001.AutomationProperties.Name" xml:space="preserve"><value>App menu</value></data>
   <data name="Main_001.ToolTipService.ToolTip" xml:space="preserve"><value>App menu</value></data>
-  <data name="Main_002.Text" xml:space="preserve"><value>Connecting…</value></data>
   <data name="Main_003.Text" xml:space="preserve"><value>Play Queue</value></data>
   <data name="Main_004.Text" xml:space="preserve"><value>Lyrics</value></data>
   <data name="Main_005.Text" xml:space="preserve"><value>Settings</value></data>

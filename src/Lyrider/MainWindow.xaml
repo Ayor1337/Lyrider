@@ -150,19 +150,6 @@
                 <FontIcon FontSize="16" Glyph="&#xE712;" />
                 <Button.Flyout>
                     <MenuFlyout Closed="AppMenuFlyout_Closed" Placement="BottomEdgeAlignedLeft">
-                        <MenuFlyoutItem x:Uid="Main_002"
-                            x:Name="ConnectionStatusMenuItem"
-                            IsEnabled="False"
-                            Text="正在连接…">
-                            <MenuFlyoutItem.Icon>
-                                <FontIcon
-                                    x:Name="ConnectionStatusIcon"
-                                    FontSize="10"
-                                    Foreground="{StaticResource ConnectingBrush}"
-                                    Glyph="&#xE91F;" />
-                            </MenuFlyoutItem.Icon>
-                        </MenuFlyoutItem>
-                        <MenuFlyoutSeparator />
                         <MenuFlyoutItem x:Uid="Main_003" Click="MenuQueueItem_Click" Text="播放队列">
                             <MenuFlyoutItem.Icon>
                                 <FontIcon Glyph="&#xE8FD;" />
@@ -193,6 +180,33 @@
                 </Button.Flyout>
             </Button>
         </Grid>
+
+        <Border
+            x:Name="ConnectionStatusPill"
+            Height="28"
+            Padding="12,0"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            AutomationProperties.LiveSetting="Polite"
+            Background="{ThemeResource SolidBackgroundFillColorTertiaryBrush}"
+            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+            BorderThickness="1"
+            CornerRadius="14"
+            IsHitTestVisible="False"
+            Visibility="Collapsed">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <FontIcon
+                    x:Name="ConnectionStatusIcon"
+                    VerticalAlignment="Center"
+                    FontSize="8"
+                    Foreground="{StaticResource ConnectingBrush}"
+                    Glyph="&#xE91F;" />
+                <TextBlock
+                    x:Name="ConnectionStatusText"
+                    VerticalAlignment="Center"
+                    FontSize="12" />
+            </StackPanel>
+        </Border>
 
         <Grid
             x:Name="PlayerPageGrid"
