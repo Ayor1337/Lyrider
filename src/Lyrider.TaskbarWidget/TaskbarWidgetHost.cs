@@ -22,6 +22,7 @@ public sealed class TaskbarWidgetHost : IDisposable
     private bool _refreshInProgress;
     private bool _rightAlignedLyrics;
     private bool _independentLyricScrolling;
+    private bool _fullscreenHandoff;
 
     public event Action<TaskbarPlaybackCommand>? CommandRequested;
 
@@ -145,6 +146,16 @@ public sealed class TaskbarWidgetHost : IDisposable
         _dispatcher?.BeginInvoke(() => _window?.SetIndependentLyricScrolling(value));
     }
 
+    public void SetFullscreenHandoff(bool value)
+    {
+        lock (_gate)
+        {
+            _fullscreenHandoff = value;
+        }
+
+        _dispatcher?.BeginInvoke(() => _window?.SetFullscreenHandoff(value));
+    }
+
     public void PrepareArtwork(string? url)
     {
         lock (_gate)
@@ -266,6 +277,7 @@ public sealed class TaskbarWidgetHost : IDisposable
                 _window = new TaskbarWidgetWindow(ArtworkCache);
                 _window.SetRightAlignedLyrics(GetRightAlignedLyrics());
                 _window.SetIndependentLyricScrolling(GetIndependentLyricScrolling());
+                _window.SetFullscreenHandoff(GetFullscreenHandoff());
                 _window.CommandRequested += Window_CommandRequested;
                 _window.Closed += Window_Closed;
                 _window.Show();
@@ -344,6 +356,14 @@ public sealed class TaskbarWidgetHost : IDisposable
         lock (_gate)
         {
             return _independentLyricScrolling;
+        }
+    }
+
+    private bool GetFullscreenHandoff()
+    {
+        lock (_gate)
+        {
+            return _fullscreenHandoff;
         }
     }
 

@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Text;
 namespace Lyrider.TaskbarWidget;
 
 internal static class NativeMethods
@@ -11,6 +12,8 @@ internal static class NativeMethods
     internal const long WsExAppWindow = 0x00040000L;
     internal const long WsExNoActivate = 0x08000000L;
     internal const long WsExTransparent = 0x00000020L;
+    internal const long WsExTopmost = 0x00000008L;
+    internal const long WsCaption = 0x00C00000L;
     internal const uint SwpNoActivate = 0x0010;
     internal const uint SwpNoSize = 0x0001;
     internal const uint SwpNoZOrder = 0x0004;
@@ -23,6 +26,8 @@ internal static class NativeMethods
     internal const int DwmwaBorderColor = 34;
     internal const int DwmwaColorNone = unchecked((int)0xFFFFFFFE);
     internal const int DwmwaSystemBackdropType = 38;
+    internal const int DwmwaExtendedFrameBounds = 9;
+    internal const int DwmwaCloaked = 14;
     internal const int DwmcpRound = 2;
     internal const int DwmsbtTransientWindow = 3;
     internal const uint MonitorDefaultToNearest = 2;
@@ -87,6 +92,43 @@ internal static class NativeMethods
     [DllImport("user32.dll")]
     internal static extern nint MonitorFromPoint(NativePoint point, uint flags);
 
+    [DllImport("user32.dll")]
+    internal static extern nint MonitorFromWindow(nint windowHandle, uint flags);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool GetMonitorInfo(nint monitorHandle, ref NativeMonitorInfo info);
+
+    internal delegate bool EnumWindowsProc(nint windowHandle, nint parameter);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool EnumWindows(EnumWindowsProc callback, nint parameter);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool IsWindowVisible(nint windowHandle);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool IsIconic(nint windowHandle);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool IsZoomed(nint windowHandle);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    internal static extern int GetClassName(nint windowHandle, StringBuilder className, int maxCount);
+
+    [DllImport("user32.dll")]
+    internal static extern uint GetWindowThreadProcessId(nint windowHandle, out uint processId);
+
+    [DllImport("dwmapi.dll")]
+    internal static extern int DwmGetWindowAttribute(nint windowHandle, int attribute, out int value, int valueSize);
+
+    [DllImport("dwmapi.dll")]
+    internal static extern int DwmGetWindowAttribute(nint windowHandle, int attribute, out NativeRect value, int valueSize);
+
     [DllImport("shcore.dll")]
     internal static extern int GetDpiForMonitor(nint monitorHandle, int dpiType, out uint dpiX, out uint dpiY);
 
@@ -143,6 +185,15 @@ internal struct NativeRect
     internal int Bottom;
 
     internal readonly PixelRect ToPixelRect() => new(Left, Top, Right, Bottom);
+}
+
+[StructLayout(LayoutKind.Sequential)]
+internal struct NativeMonitorInfo
+{
+    internal int Size;
+    internal NativeRect Monitor;
+    internal NativeRect WorkArea;
+    internal uint Flags;
 }
 
 [StructLayout(LayoutKind.Sequential)]

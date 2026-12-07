@@ -44,6 +44,12 @@ public sealed class AppSettings
     public bool ScrollTaskbarLyricsIndependently { get; set; }
 
     /// <summary>
+    /// Experimental: move the taskbar widget to another monitor's taskbar while an exclusive or
+    /// borderless fullscreen program covers the primary monitor, and back once it is free.
+    /// </summary>
+    public bool MoveTaskbarWidgetOffFullscreen { get; set; }
+
+    /// <summary>
     /// Experimental: quit Lyrider once a Cider process seen while it runs has exited.
     /// </summary>
     public bool ExitWithCider { get; set; }

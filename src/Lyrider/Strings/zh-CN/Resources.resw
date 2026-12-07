@@ -115,6 +115,8 @@
   <data name="Main_116.Content" xml:space="preserve"><value>清除</value></data>
   <data name="Main_117.Text" xml:space="preserve"><value>跳过歌词开头的署名</value></data>
   <data name="Main_118.Text" xml:space="preserve"><value>任务栏和桌面歌词跳过开头的歌名、歌手、作词、作曲等行</value></data>
+  <data name="Main_124.Text" xml:space="preserve"><value>全屏时换到其他屏幕的任务栏</value></data>
+  <data name="Main_125.Text" xml:space="preserve"><value>主屏有独占或无边框全屏程序时，任务栏挂件移到空闲屏幕的任务栏，退出全屏后移回</value></data>
   <data name="Main_121.AutomationProperties.Name" xml:space="preserve"><value>更多操作</value></data>
   <data name="Main_121.ToolTipService.ToolTip" xml:space="preserve"><value>更多操作</value></data>
   <data name="Main_122.Text" xml:space="preserve"><value>播放这首</value></data>

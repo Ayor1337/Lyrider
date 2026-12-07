@@ -19,6 +19,7 @@
 **`src/Lyrider.TaskbarWidget/`** — WPF windows and Win32 interop, referenced by the app above:
 
 - `TaskbarWidgetHost.cs`, `TaskbarWidgetWindow.xaml` and `.xaml.cs`: the Windows 11 taskbar playback bar, parented into `Shell_TrayWnd` on its own STA thread.
+- `TaskbarHostFinder.cs`: picks the taskbar HWND to parent into. With the experimental fullscreen handoff on, it enumerates top-level windows and moves to a `Shell_SecondaryTrayWnd` while a fullscreen window covers the primary monitor; the decision itself lives in the pure, source-linked `TaskbarHostSelection.cs`.
 - `TrayIconHost.cs`, `TrayMenuWindow.xaml` and `.xaml.cs`: the system tray icon and its context menu.
 - `WindowMaterial.cs`: asks DWM for the acrylic system backdrop, reporting whether it applied so callers can fall back to an opaque background.
 - `NativeMethods.cs`: all P/Invoke declarations, plus the `NativeRect` / `NativePoint` / `NativeMargins` structs.
