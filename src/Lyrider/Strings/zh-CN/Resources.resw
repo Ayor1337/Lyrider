@@ -126,27 +126,31 @@
   <data name="DesktopSceneTranslation.Content" xml:space="preserve"><value>带翻译</value></data>
   <data name="DesktopPreviewImage.AutomationProperties.Name" xml:space="preserve"><value>桌面歌词效果预览</value></data>
   <data name="DesktopPreviewHint.Text" xml:space="preserve"><value>调整后在这里实时预览，保存后应用到桌面</value></data>
-  <data name="DesktopEnableTitle.Text" xml:space="preserve"><value>显示</value></data>
-  <data name="DesktopEnable.Header" xml:space="preserve"><value>启用桌面歌词</value></data>
-  <data name="DesktopLock.Header" xml:space="preserve"><value>锁定位置并穿透鼠标</value></data>
-  <data name="DesktopPause.Header" xml:space="preserve"><value>暂停时隐藏</value></data>
-  <data name="DesktopTranslationTitle.Text" xml:space="preserve"><value>翻译</value></data>
-  <data name="DesktopTranslation.Header" xml:space="preserve"><value>非中文歌曲显示翻译</value></data>
+  <data name="DesktopEnable.AutomationProperties.Name" xml:space="preserve"><value>启用桌面歌词</value></data>
+  <data name="DesktopEnableLabel.Text" xml:space="preserve"><value>启用桌面歌词</value></data>
+  <data name="DesktopEnableDescription.Text" xml:space="preserve"><value>在桌面上显示当前播放的歌词</value></data>
+  <data name="DesktopLock.AutomationProperties.Name" xml:space="preserve"><value>锁定位置并穿透鼠标</value></data>
+  <data name="DesktopLockLabel.Text" xml:space="preserve"><value>锁定位置并穿透鼠标</value></data>
+  <data name="DesktopPause.AutomationProperties.Name" xml:space="preserve"><value>暂停时隐藏</value></data>
+  <data name="DesktopPauseLabel.Text" xml:space="preserve"><value>暂停时隐藏</value></data>
+  <data name="DesktopTranslation.AutomationProperties.Name" xml:space="preserve"><value>非中文歌曲显示翻译</value></data>
+  <data name="DesktopTranslationLabel.Text" xml:space="preserve"><value>非中文歌曲显示翻译</value></data>
   <data name="DesktopTranslationHint.Text" xml:space="preserve"><value>有译文时显示当前歌词及其翻译，两行都使用已播放颜色；没有译文时按所选排版显示</value></data>
   <data name="DesktopLayoutTitle.Text" xml:space="preserve"><value>排版</value></data>
   <data name="DesktopLineLabel.Text" xml:space="preserve"><value>显示行数</value></data>
-  <data name="DesktopSingle.Text" xml:space="preserve"><value>单行</value></data>
-  <data name="DesktopDouble.Text" xml:space="preserve"><value>双行</value></data>
+  <data name="DesktopSingle.Content" xml:space="preserve"><value>单行</value></data>
+  <data name="DesktopDouble.Content" xml:space="preserve"><value>双行</value></data>
   <data name="DesktopDirectionLabel.Text" xml:space="preserve"><value>文字方向</value></data>
-  <data name="DesktopHorizontal.Text" xml:space="preserve"><value>横排</value></data>
-  <data name="DesktopVertical.Text" xml:space="preserve"><value>竖排</value></data>
+  <data name="DesktopHorizontal.Content" xml:space="preserve"><value>横排</value></data>
+  <data name="DesktopVertical.Content" xml:space="preserve"><value>竖排</value></data>
   <data name="DesktopAlignmentLabel.Text" xml:space="preserve"><value>对齐方式</value></data>
-  <data name="DesktopCenter.Text" xml:space="preserve"><value>居中</value></data>
-  <data name="DesktopSplit.Text" xml:space="preserve"><value>左右分离</value></data>
-  <data name="DesktopLeft.Text" xml:space="preserve"><value>左对齐</value></data>
-  <data name="DesktopRight.Text" xml:space="preserve"><value>右对齐</value></data>
+  <data name="DesktopCenter.Content" xml:space="preserve"><value>居中</value></data>
+  <data name="DesktopSplit.Content" xml:space="preserve"><value>左右分离</value></data>
+  <data name="DesktopLeft.Content" xml:space="preserve"><value>左对齐</value></data>
+  <data name="DesktopRight.Content" xml:space="preserve"><value>右对齐</value></data>
   <data name="DesktopLayoutHint.Text" xml:space="preserve"><value>翻译随文字方向排在下方或侧边；翻译模式或单行时，“左右分离”按居中显示</value></data>
   <data name="DesktopSizeHint.Text" xml:space="preserve"><value>在桌面上拖动歌词可移动位置，拖动边缘可调整大小；重置位置会立即生效</value></data>
+  <data name="DesktopPositionLabel.Text" xml:space="preserve"><value>位置和大小</value></data>
   <data name="DesktopBlue.Text" xml:space="preserve"><value>清蓝</value></data>
   <data name="DesktopGold.Text" xml:space="preserve"><value>暖金</value></data>
   <data name="DesktopPurple.Text" xml:space="preserve"><value>浅紫</value></data>
@@ -168,6 +172,7 @@
   <data name="DesktopBackgroundLabel.Text" xml:space="preserve"><value>背景不透明度</value></data>
   <data name="DesktopBackgroundSlider.AutomationProperties.Name" xml:space="preserve"><value>背景不透明度</value></data>
   <data name="DesktopTypographyTitle.Text" xml:space="preserve"><value>字样</value></data>
+  <data name="DesktopTypographyDescription.Text" xml:space="preserve"><value>字号、字重、字体和描边</value></data>
   <data name="DesktopFontLabel.Text" xml:space="preserve"><value>字号</value></data>
   <data name="DesktopFontSlider.AutomationProperties.Name" xml:space="preserve"><value>字号</value></data>
   <data name="DesktopFontNumber.AutomationProperties.Name" xml:space="preserve"><value>字号</value></data>

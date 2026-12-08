@@ -15,6 +15,7 @@ public sealed partial class MainWindow
     private bool _loadingDesktopLyricsControls = true;
     private bool _changingDesktopPreset;
     private long _desktopPreviewVersion;
+    private Grid[]? _desktopSettingsRows;
 
     private static readonly (string Tag, string Played, string Unplayed)[] DesktopColorPresets =
     [
@@ -24,21 +25,15 @@ public sealed partial class MainWindow
         ("Mint", "#6EE7B7", "#ECFDF5")
     ];
 
-    private static string RadioTag(RadioButtons buttons, string fallback) =>
-        (buttons.SelectedItem as FrameworkElement)?.Tag as string ?? fallback;
-
-    private static void SelectRadioTag(RadioButtons buttons, string tag) =>
-        buttons.SelectedItem = buttons.Items.OfType<FrameworkElement>().FirstOrDefault(item => Equals(item.Tag, tag));
-
     private DesktopLyricsOptions ReadDesktopLyricsDraft() => (_settings.DesktopLyrics with
     {
         Enabled = DesktopLyricsEnabledToggle.IsOn,
         Locked = DesktopLyricsLockedToggle.IsOn,
         HideWhenPaused = DesktopLyricsPauseToggle.IsOn,
-        DoubleLineEnabled = RadioTag(DesktopLyricsLineRadioButtons, "Double") == "Double",
+        DoubleLineEnabled = SelectedTag(DesktopLyricsLineComboBox, "Double") == "Double",
         TranslationEnabled = DesktopLyricsTranslationToggle.IsOn,
-        TextDirection = Enum.Parse<DesktopLyricsTextDirection>(RadioTag(DesktopLyricsDirectionRadioButtons, "Horizontal")),
-        Alignment = Enum.Parse<DesktopLyricsAlignment>(RadioTag(DesktopLyricsAlignmentRadioButtons, "Center")),
+        TextDirection = Enum.Parse<DesktopLyricsTextDirection>(SelectedTag(DesktopLyricsDirectionComboBox, "Horizontal")),
+        Alignment = Enum.Parse<DesktopLyricsAlignment>(SelectedTag(DesktopLyricsAlignmentComboBox, "Center")),
         FontSize = DesktopLyricsFontSlider.Value,
         FontWeight = Enum.Parse<DesktopLyricsFontWeight>(SelectedTag(DesktopLyricsFontWeightComboBox, "SemiBold")),
         FontFamily = SelectedTag(DesktopLyricsFontFamilyComboBox, string.Empty),
@@ -67,9 +62,9 @@ public sealed partial class MainWindow
             DesktopLyricsPauseToggle.IsOn = options.HideWhenPaused;
             DesktopLyricsTranslationToggle.IsOn = options.ShowTranslation;
             DesktopLyricsKaraokeToggle.IsOn = options.KaraokeEnabled;
-            SelectRadioTag(DesktopLyricsLineRadioButtons, options.ShowDoubleLine ? "Double" : "Single");
-            SelectRadioTag(DesktopLyricsDirectionRadioButtons, options.TextDirection.ToString());
-            SelectRadioTag(DesktopLyricsAlignmentRadioButtons, options.EffectiveAlignment.ToString());
+            SelectByTag(DesktopLyricsLineComboBox, options.ShowDoubleLine ? "Double" : "Single");
+            SelectByTag(DesktopLyricsDirectionComboBox, options.TextDirection.ToString());
+            SelectByTag(DesktopLyricsAlignmentComboBox, options.EffectiveAlignment.ToString());
             SelectByTag(DesktopLyricsFontWeightComboBox, options.FontWeight.ToString());
             LoadDesktopFontFamilies(options.FontFamily);
             DesktopLyricsFontSlider.Value = DesktopLyricsFontNumberBox.Value = options.FontSize;
@@ -120,9 +115,32 @@ public sealed partial class MainWindow
 
     private void UpdateDesktopLyricsSettingsLayout()
     {
-        if (DesktopLyricsAlignmentRadioButtons is null) return;
-        var compact = RootGrid.ActualWidth < 720;
-        DesktopLyricsAlignmentRadioButtons.MaxColumns = compact ? 2 : 4;
+        if (DesktopLyricsSettingsSection is null) return;
+        _desktopSettingsRows ??= FindSettingsGroupRows(DesktopLyricsSettingsSection).ToArray();
+        // 与其他设置行一致：窄窗口时把右侧控件移到文字下方。
+        var stacked = RootGrid.ActualWidth < 720;
+        foreach (var row in _desktopSettingsRows)
+        {
+            if (row.Children.Count < 2) continue;
+            row.ColumnDefinitions[1].Width = new GridLength(stacked ? 0 : 260);
+            Grid.SetColumn((FrameworkElement)row.Children[1], stacked ? 0 : 1);
+            Grid.SetRow((FrameworkElement)row.Children[1], stacked ? 1 : 0);
+        }
+    }
+
+    // 分组卡片里的标题行和子项行在 XAML 中用 Tag="SettingsGroupRow" 标记。
+    private static IEnumerable<Grid> FindSettingsGroupRows(UIElement element)
+    {
+        if (element is Grid { Tag: "SettingsGroupRow" } row) yield return row;
+        IEnumerable<UIElement> children = element switch
+        {
+            Panel panel => panel.Children,
+            Border { Child: { } child } => new[] { child },
+            _ => Array.Empty<UIElement>()
+        };
+        foreach (var child in children)
+            foreach (var found in FindSettingsGroupRows(child))
+                yield return found;
     }
 
     private void SyncDesktopLyricsQuickSettings(DesktopLyricsOptions previous)
@@ -138,11 +156,11 @@ public sealed partial class MainWindow
             if (draft.FontSize == previous.FontSize)
                 DesktopLyricsFontSlider.Value = DesktopLyricsFontNumberBox.Value = options.FontSize;
             if (draft.ShowDoubleLine == previous.ShowDoubleLine)
-                SelectRadioTag(DesktopLyricsLineRadioButtons, options.ShowDoubleLine ? "Double" : "Single");
+                SelectByTag(DesktopLyricsLineComboBox, options.ShowDoubleLine ? "Double" : "Single");
             if (draft.EffectiveAlignment == previous.EffectiveAlignment)
-                SelectRadioTag(DesktopLyricsAlignmentRadioButtons, options.EffectiveAlignment.ToString());
+                SelectByTag(DesktopLyricsAlignmentComboBox, options.EffectiveAlignment.ToString());
             if (draft.TextDirection == previous.TextDirection)
-                SelectRadioTag(DesktopLyricsDirectionRadioButtons, options.TextDirection.ToString());
+                SelectByTag(DesktopLyricsDirectionComboBox, options.TextDirection.ToString());
             if (draft.ShowTranslation == previous.ShowTranslation) DesktopLyricsTranslationToggle.IsOn = options.ShowTranslation;
             if (draft.KaraokeEnabled == previous.KaraokeEnabled) DesktopLyricsKaraokeToggle.IsOn = options.KaraokeEnabled;
         }

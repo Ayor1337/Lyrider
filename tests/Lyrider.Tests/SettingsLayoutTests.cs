@@ -189,17 +189,17 @@ public sealed class SettingsLayoutTests
         var document = XDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "MainWindow.xaml"));
         var section = FindNamedElement(document, "DesktopLyricsSettingsSection");
         Assert.IsNotNull(section);
-        foreach (var name in new[] { "DesktopLyricsEnabledToggle", "DesktopLyricsLockedToggle", "DesktopLyricsLineRadioButtons",
-            "DesktopLyricsTranslationToggle", "DesktopLyricsDirectionRadioButtons", "DesktopLyricsAlignmentRadioButtons",
+        foreach (var name in new[] { "DesktopLyricsEnabledToggle", "DesktopLyricsLockedToggle", "DesktopLyricsLineComboBox",
+            "DesktopLyricsTranslationToggle", "DesktopLyricsDirectionComboBox", "DesktopLyricsAlignmentComboBox",
             "DesktopLyricsPresetGridView", "DesktopLyricsKaraokeToggle", "DesktopLyricsHighlightColorPicker",
             "DesktopLyricsFontSlider", "DesktopLyricsFontNumberBox", "DesktopLyricsFontWeightComboBox",
             "DesktopLyricsStrokeSlider", "DesktopLyricsStrokeColorPicker", "DesktopLyricsColorPicker",
             "DesktopLyricsBackgroundSlider", "DesktopLyricsPauseToggle", "DesktopLyricsResetButton", "DesktopLyricsPreviewImage" })
             Assert.IsTrue(FindNamedElement(document, name)!.Ancestors().Contains(section));
         CollectionAssert.AreEqual(new[] { "Center", "Split", "Left", "Right" },
-            FindNamedElement(document, "DesktopLyricsAlignmentRadioButtons")!.Elements().Select(element => element.Attribute("Tag")?.Value).ToArray());
+            FindNamedElement(document, "DesktopLyricsAlignmentComboBox")!.Elements().Select(element => element.Attribute("Tag")?.Value).ToArray());
         CollectionAssert.AreEqual(new[] { "Horizontal", "Vertical" },
-            FindNamedElement(document, "DesktopLyricsDirectionRadioButtons")!.Elements().Select(element => element.Attribute("Tag")?.Value).ToArray());
+            FindNamedElement(document, "DesktopLyricsDirectionComboBox")!.Elements().Select(element => element.Attribute("Tag")?.Value).ToArray());
         CollectionAssert.AreEqual(new[] { "Blue", "Gold", "Purple", "Mint" },
             FindNamedElement(document, "DesktopLyricsPresetGridView")!.Elements().Select(element => element.Attribute("Tag")?.Value).ToArray());
         Assert.AreEqual("16", FindNamedElement(document, "DesktopLyricsFontSlider")!.Attribute("Minimum")?.Value);

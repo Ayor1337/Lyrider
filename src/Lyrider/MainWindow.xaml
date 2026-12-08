@@ -124,6 +124,27 @@
                     <Setter Property="VerticalAlignment" Value="Center" />
                     <Setter Property="VerticalContentAlignment" Value="Center" />
                 </Style>
+                <!-- 分组卡片：带图标的标题行 + 用分隔线隔开的子项行，仿 Windows 设置。 -->
+                <Style x:Key="SettingsGroupCardStyle" TargetType="Border" BasedOn="{StaticResource SettingsCardStyle}">
+                    <Setter Property="Padding" Value="0" />
+                </Style>
+                <Style x:Key="SettingsGroupHeaderStyle" TargetType="Grid">
+                    <Setter Property="Padding" Value="16,12" />
+                    <Setter Property="MinHeight" Value="70" />
+                    <Setter Property="ColumnSpacing" Value="24" />
+                    <Setter Property="RowSpacing" Value="10" />
+                </Style>
+                <!-- 左侧 68 = 卡片内边距 16 + 图标 36 + 图标右边距 16，与标题文字对齐。 -->
+                <Style x:Key="SettingsGroupRowStyle" TargetType="Grid">
+                    <Setter Property="Padding" Value="68,8,16,8" />
+                    <Setter Property="MinHeight" Value="60" />
+                    <Setter Property="ColumnSpacing" Value="24" />
+                    <Setter Property="RowSpacing" Value="10" />
+                </Style>
+                <Style x:Key="SettingsDividerStyle" TargetType="Rectangle">
+                    <Setter Property="Height" Value="1" />
+                    <Setter Property="Fill" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+                </Style>
             </ResourceDictionary>
         </Grid.Resources>
 
@@ -1403,95 +1424,274 @@
 
                     <StackPanel x:Name="DesktopLyricsSettingsSection" Spacing="4" Visibility="Collapsed">
                         <TextBlock x:Uid="Main_101" Style="{StaticResource SettingsSectionHeaderStyle}" Text="桌面歌词"/>
-                        <Border Style="{StaticResource SettingsCardStyle}" Padding="20">
-                            <StackPanel Spacing="16">
-                                <TextBlock x:Uid="DesktopPreviewTitle" Text="效果预览" FontWeight="SemiBold" FontSize="16"/>
-                                <ComboBox x:Name="DesktopLyricsPreviewSceneComboBox" x:Uid="DesktopSceneGroup" AutomationProperties.Name="预览场景" SelectedIndex="0" SelectionChanged="DesktopLyricsSettingChanged" HorizontalAlignment="Left">
-                                    <ComboBoxItem x:Uid="DesktopSceneLyrics" Content="普通歌词" Tag="Lyrics"/>
-                                    <ComboBoxItem x:Uid="DesktopSceneTranslation" Content="带翻译" Tag="Translation"/>
-                                </ComboBox>
-                                <Border Background="{ThemeResource ControlAltFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" MinHeight="160" Padding="12">
-                                    <Image x:Name="DesktopLyricsPreviewImage" Stretch="Uniform" MaxHeight="300" AutomationProperties.Name="桌面歌词效果预览" x:Uid="DesktopPreviewImage"/>
-                                </Border>
-                                <TextBlock x:Uid="DesktopPreviewHint" Text="调整后在这里实时预览，保存后应用到桌面" TextWrapping="Wrap" Opacity="0.65"/>
-                                <TextBlock x:Name="DesktopLyricsPreviewStatusText" TextWrapping="Wrap" Opacity="0.65"/>
-                            </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource SettingsCardStyle}" Padding="20">
-                            <StackPanel Spacing="16">
-                                <TextBlock x:Uid="DesktopEnableTitle" Text="显示" FontWeight="SemiBold" FontSize="16"/>
-                                <ToggleSwitch x:Name="DesktopLyricsEnabledToggle" x:Uid="DesktopEnable" Header="启用桌面歌词" Toggled="DesktopLyricsSettingChanged"/>
-                                <StackPanel Spacing="12" Margin="0,0,0,0">
-                                    <ToggleSwitch x:Name="DesktopLyricsLockedToggle" x:Uid="DesktopLock" Header="锁定位置并穿透鼠标" Toggled="DesktopLyricsSettingChanged"/>
-                                    <ToggleSwitch x:Name="DesktopLyricsPauseToggle" x:Uid="DesktopPause" Header="暂停时隐藏" Toggled="DesktopLyricsSettingChanged"/>
+                        <Border Style="{StaticResource SettingsGroupCardStyle}">
+                            <StackPanel>
+                                <Grid Tag="SettingsGroupRow" Style="{StaticResource SettingsGroupHeaderStyle}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="260"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <Grid Style="{StaticResource SettingsLabelHostStyle}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Style="{StaticResource SettingsIconStyle}">
+                                            <FontIcon FontSize="16" Glyph="&#xE8B9;"/>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock x:Uid="DesktopPreviewTitle" FontWeight="SemiBold" Text="效果预览"/>
+                                            <TextBlock x:Uid="DesktopPreviewHint" Style="{StaticResource SettingsDescriptionStyle}" Text="调整后在这里实时预览，保存后应用到桌面"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid Grid.Column="1" Style="{StaticResource SettingsControlHostStyle}">
+                                        <ComboBox x:Name="DesktopLyricsPreviewSceneComboBox" x:Uid="DesktopSceneGroup" AutomationProperties.Name="预览场景" HorizontalAlignment="Stretch" VerticalAlignment="Center" SelectedIndex="0" SelectionChanged="DesktopLyricsSettingChanged">
+                                            <ComboBoxItem Tag="Lyrics" x:Uid="DesktopSceneLyrics" Content="普通歌词"/>
+                                            <ComboBoxItem Tag="Translation" x:Uid="DesktopSceneTranslation" Content="带翻译"/>
+                                        </ComboBox>
+                                    </Grid>
+                                </Grid>
+                                <Rectangle Style="{StaticResource SettingsDividerStyle}"/>
+                                <StackPanel Padding="16" Spacing="8">
+                                    <Border Background="{ThemeResource ControlAltFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" MinHeight="160" Padding="12">
+                                        <Image x:Name="DesktopLyricsPreviewImage" Stretch="Uniform" MaxHeight="300" AutomationProperties.Name="桌面歌词效果预览" x:Uid="DesktopPreviewImage"/>
+                                    </Border>
+                                    <TextBlock x:Name="DesktopLyricsPreviewStatusText" Style="{StaticResource SettingsDescriptionStyle}"/>
                                 </StackPanel>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource SettingsCardStyle}" Padding="20">
-                            <StackPanel Spacing="16">
-                                <TextBlock x:Uid="DesktopTranslationTitle" Text="翻译" FontWeight="SemiBold" FontSize="16"/>
-                                <ToggleSwitch x:Name="DesktopLyricsTranslationToggle" x:Uid="DesktopTranslation" Header="非中文歌曲显示翻译" Toggled="DesktopLyricsSettingChanged"/>
-                                <TextBlock x:Uid="DesktopTranslationHint" Text="有译文时显示当前歌词及其翻译，两行都使用已播放颜色；没有译文时按所选排版显示" TextWrapping="Wrap" Opacity="0.65"/>
-                            </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource SettingsCardStyle}" Padding="20">
-                            <StackPanel Spacing="16">
-                                <TextBlock x:Uid="DesktopLayoutTitle" Text="排版" FontWeight="SemiBold" FontSize="16"/>
-                                <TextBlock x:Uid="DesktopLineLabel" Text="显示行数"/>
-                                <RadioButtons x:Name="DesktopLyricsLineRadioButtons" x:Uid="DesktopLineGroup" AutomationProperties.Name="显示行数" MaxColumns="2" SelectionChanged="DesktopLyricsSettingChanged">
-                                    <RadioButton Tag="Single">
-                                        <TextBlock x:Uid="DesktopSingle" Text="单行"/>
-                                    </RadioButton>
-                                    <RadioButton Tag="Double">
-                                        <TextBlock x:Uid="DesktopDouble" Text="双行"/>
-                                    </RadioButton>
-                                </RadioButtons>
-                                <TextBlock x:Uid="DesktopDirectionLabel" Text="文字方向"/>
-                                <RadioButtons x:Name="DesktopLyricsDirectionRadioButtons" x:Uid="DesktopDirectionGroup" AutomationProperties.Name="文字方向" MaxColumns="2" SelectionChanged="DesktopLyricsSettingChanged">
-                                    <RadioButton Tag="Horizontal">
-                                        <TextBlock x:Uid="DesktopHorizontal" Text="横排"/>
-                                    </RadioButton>
-                                    <RadioButton Tag="Vertical">
-                                        <TextBlock x:Uid="DesktopVertical" Text="竖排"/>
-                                    </RadioButton>
-                                </RadioButtons>
-                                <TextBlock x:Uid="DesktopAlignmentLabel" Text="对齐方式"/>
-                                <RadioButtons x:Name="DesktopLyricsAlignmentRadioButtons" x:Uid="DesktopAlignmentGroup" AutomationProperties.Name="对齐方式" MaxColumns="4" SelectionChanged="DesktopLyricsSettingChanged">
-                                    <RadioButton Tag="Center">
-                                        <TextBlock x:Uid="DesktopCenter" Text="居中"/>
-                                    </RadioButton>
-                                    <RadioButton Tag="Split">
-                                        <TextBlock x:Uid="DesktopSplit" Text="左右分离"/>
-                                    </RadioButton>
-                                    <RadioButton Tag="Left">
-                                        <TextBlock x:Uid="DesktopLeft" Text="左对齐"/>
-                                    </RadioButton>
-                                    <RadioButton Tag="Right">
-                                        <TextBlock x:Uid="DesktopRight" Text="右对齐"/>
-                                    </RadioButton>
-                                </RadioButtons>
-                                <TextBlock x:Uid="DesktopLayoutHint" Text="翻译随文字方向排在下方或侧边；翻译模式或单行时，“左右分离”按居中显示" TextWrapping="Wrap" Opacity="0.65"/>
-                                <Button x:Name="DesktopLyricsResetButton" x:Uid="Main_106" Content="重置位置" Click="DesktopLyricsResetButton_Click" HorizontalAlignment="Left"/>
-                                <TextBlock x:Uid="DesktopSizeHint" Text="在桌面上拖动歌词可移动位置，拖动边缘可调整大小；重置位置会立即生效" TextWrapping="Wrap" Opacity="0.65"/>
-                            </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource SettingsCardStyle}" Padding="0">
+                        <Border Style="{StaticResource SettingsGroupCardStyle}">
                             <StackPanel>
-                                <Grid Padding="16,12" MinHeight="68">
+                                <Grid Tag="SettingsGroupRow" Style="{StaticResource SettingsGroupHeaderStyle}">
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="260"/>
                                     </Grid.ColumnDefinitions>
-                                    <Border Style="{StaticResource SettingsIconStyle}">
-                                        <FontIcon FontSize="16" Glyph="&#xE790;"/>
-                                    </Border>
-                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                        <TextBlock x:Uid="DesktopColorTitle" Text="配色" FontWeight="SemiBold"/>
-                                        <TextBlock x:Uid="DesktopColorDescription" Style="{StaticResource SettingsDescriptionStyle}" Text="选择预设，或分别设置已播放和未播放歌词的颜色"/>
-                                    </StackPanel>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <Grid Style="{StaticResource SettingsLabelHostStyle}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Style="{StaticResource SettingsIconStyle}">
+                                            <FontIcon FontSize="16" Glyph="&#xE7F4;"/>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock x:Uid="DesktopEnableLabel" FontWeight="SemiBold" Text="启用桌面歌词"/>
+                                            <TextBlock x:Uid="DesktopEnableDescription" Style="{StaticResource SettingsDescriptionStyle}" Text="在桌面上显示当前播放的歌词"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid Grid.Column="1" Style="{StaticResource SettingsControlHostStyle}">
+                                        <ToggleSwitch x:Name="DesktopLyricsEnabledToggle" x:Uid="DesktopEnable" AutomationProperties.Name="启用桌面歌词" Style="{StaticResource SettingsToggleStyle}" Toggled="DesktopLyricsSettingChanged"/>
+                                    </Grid>
                                 </Grid>
-                                <Rectangle Height="1" Fill="{ThemeResource CardStrokeColorDefaultBrush}"/>
-                                <StackPanel Padding="68,16,16,16" Spacing="10">
+                                <Rectangle Style="{StaticResource SettingsDividerStyle}"/>
+                                <Grid Tag="SettingsGroupRow" Style="{StaticResource SettingsGroupRowStyle}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="260"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock x:Uid="DesktopLockLabel" Text="锁定位置并穿透鼠标" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <Grid Grid.Column="1" Style="{StaticResource SettingsControlHostStyle}">
+                                        <ToggleSwitch x:Name="DesktopLyricsLockedToggle" x:Uid="DesktopLock" AutomationProperties.Name="锁定位置并穿透鼠标" Style="{StaticResource SettingsToggleStyle}" Toggled="DesktopLyricsSettingChanged"/>
+                                    </Grid>
+                                </Grid>
+                                <Rectangle Style="{StaticResource SettingsDividerStyle}"/>
+                                <Grid Tag="SettingsGroupRow" Style="{StaticResource SettingsGroupRowStyle}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="260"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock x:Uid="DesktopPauseLabel" Text="暂停时隐藏" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <Grid Grid.Column="1" Style="{StaticResource SettingsControlHostStyle}">
+                                        <ToggleSwitch x:Name="DesktopLyricsPauseToggle" x:Uid="DesktopPause" AutomationProperties.Name="暂停时隐藏" Style="{StaticResource SettingsToggleStyle}" Toggled="DesktopLyricsSettingChanged"/>
+                                    </Grid>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource SettingsGroupCardStyle}">
+                            <StackPanel>
+                                <Grid Tag="SettingsGroupRow" Style="{StaticResource SettingsGroupHeaderStyle}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="260"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <Grid Style="{StaticResource SettingsLabelHostStyle}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Style="{StaticResource SettingsIconStyle}">
+                                            <FontIcon FontSize="16" Glyph="&#xE8C1;"/>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock x:Uid="DesktopTranslationLabel" FontWeight="SemiBold" Text="非中文歌曲显示翻译"/>
+                                            <TextBlock x:Uid="DesktopTranslationHint" Style="{StaticResource SettingsDescriptionStyle}" Text="有译文时显示当前歌词及其翻译，两行都使用已播放颜色；没有译文时按所选排版显示"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid Grid.Column="1" Style="{StaticResource SettingsControlHostStyle}">
+                                        <ToggleSwitch x:Name="DesktopLyricsTranslationToggle" x:Uid="DesktopTranslation" AutomationProperties.Name="非中文歌曲显示翻译" Style="{StaticResource SettingsToggleStyle}" Toggled="DesktopLyricsSettingChanged"/>
+                                    </Grid>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource SettingsGroupCardStyle}">
+                            <StackPanel>
+                                <Grid Tag="SettingsGroupRow" Style="{StaticResource SettingsGroupHeaderStyle}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="260"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <Grid Style="{StaticResource SettingsLabelHostStyle}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Style="{StaticResource SettingsIconStyle}">
+                                            <FontIcon FontSize="16" Glyph="&#xE8E3;"/>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock x:Uid="DesktopLayoutTitle" FontWeight="SemiBold" Text="排版"/>
+                                            <TextBlock x:Uid="DesktopLayoutHint" Style="{StaticResource SettingsDescriptionStyle}" Text="翻译随文字方向排在下方或侧边；翻译模式或单行时，“左右分离”按居中显示"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Grid>
+                                <Rectangle Style="{StaticResource SettingsDividerStyle}"/>
+                                <Grid Tag="SettingsGroupRow" Style="{StaticResource SettingsGroupRowStyle}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="260"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock x:Uid="DesktopLineLabel" Text="显示行数" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <Grid Grid.Column="1" Style="{StaticResource SettingsControlHostStyle}">
+                                        <ComboBox x:Name="DesktopLyricsLineComboBox" x:Uid="DesktopLineGroup" AutomationProperties.Name="显示行数" HorizontalAlignment="Stretch" VerticalAlignment="Center" SelectionChanged="DesktopLyricsSettingChanged">
+                                            <ComboBoxItem Tag="Single" x:Uid="DesktopSingle" Content="单行"/>
+                                            <ComboBoxItem Tag="Double" x:Uid="DesktopDouble" Content="双行"/>
+                                        </ComboBox>
+                                    </Grid>
+                                </Grid>
+                                <Rectangle Style="{StaticResource SettingsDividerStyle}"/>
+                                <Grid Tag="SettingsGroupRow" Style="{StaticResource SettingsGroupRowStyle}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="260"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock x:Uid="DesktopDirectionLabel" Text="文字方向" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <Grid Grid.Column="1" Style="{StaticResource SettingsControlHostStyle}">
+                                        <ComboBox x:Name="DesktopLyricsDirectionComboBox" x:Uid="DesktopDirectionGroup" AutomationProperties.Name="文字方向" HorizontalAlignment="Stretch" VerticalAlignment="Center" SelectionChanged="DesktopLyricsSettingChanged">
+                                            <ComboBoxItem Tag="Horizontal" x:Uid="DesktopHorizontal" Content="横排"/>
+                                            <ComboBoxItem Tag="Vertical" x:Uid="DesktopVertical" Content="竖排"/>
+                                        </ComboBox>
+                                    </Grid>
+                                </Grid>
+                                <Rectangle Style="{StaticResource SettingsDividerStyle}"/>
+                                <Grid Tag="SettingsGroupRow" Style="{StaticResource SettingsGroupRowStyle}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="260"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock x:Uid="DesktopAlignmentLabel" Text="对齐方式" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <Grid Grid.Column="1" Style="{StaticResource SettingsControlHostStyle}">
+                                        <ComboBox x:Name="DesktopLyricsAlignmentComboBox" x:Uid="DesktopAlignmentGroup" AutomationProperties.Name="对齐方式" HorizontalAlignment="Stretch" VerticalAlignment="Center" SelectionChanged="DesktopLyricsSettingChanged">
+                                            <ComboBoxItem Tag="Center" x:Uid="DesktopCenter" Content="居中"/>
+                                            <ComboBoxItem Tag="Split" x:Uid="DesktopSplit" Content="左右分离"/>
+                                            <ComboBoxItem Tag="Left" x:Uid="DesktopLeft" Content="左对齐"/>
+                                            <ComboBoxItem Tag="Right" x:Uid="DesktopRight" Content="右对齐"/>
+                                        </ComboBox>
+                                    </Grid>
+                                </Grid>
+                                <Rectangle Style="{StaticResource SettingsDividerStyle}"/>
+                                <Grid Tag="SettingsGroupRow" Style="{StaticResource SettingsGroupRowStyle}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="260"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock x:Uid="DesktopPositionLabel" Text="位置和大小" TextWrapping="Wrap"/>
+                                        <TextBlock x:Uid="DesktopSizeHint" Style="{StaticResource SettingsDescriptionStyle}" Text="在桌面上拖动歌词可移动位置，拖动边缘可调整大小；重置位置会立即生效"/>
+                                    </StackPanel>
+                                    <Grid Grid.Column="1" Style="{StaticResource SettingsControlHostStyle}">
+                                        <Button x:Name="DesktopLyricsResetButton" x:Uid="Main_106" Content="重置位置" Click="DesktopLyricsResetButton_Click" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource SettingsGroupCardStyle}">
+                            <StackPanel>
+                                <Grid Tag="SettingsGroupRow" Style="{StaticResource SettingsGroupHeaderStyle}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="260"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <Grid Style="{StaticResource SettingsLabelHostStyle}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Style="{StaticResource SettingsIconStyle}">
+                                            <FontIcon FontSize="16" Glyph="&#xE790;"/>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock x:Uid="DesktopColorTitle" FontWeight="SemiBold" Text="配色"/>
+                                            <TextBlock x:Uid="DesktopColorDescription" Style="{StaticResource SettingsDescriptionStyle}" Text="选择预设，或分别设置已播放和未播放歌词的颜色"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Grid>
+                                <Rectangle Style="{StaticResource SettingsDividerStyle}"/>
+                                <StackPanel Padding="68,12,16,12" Spacing="10">
                                     <TextBlock x:Uid="DesktopPresetLabel" Text="预设颜色"/>
                                     <GridView x:Name="DesktopLyricsPresetGridView" x:Uid="DesktopPresetGroup" AutomationProperties.Name="配色方案" SelectionMode="Single" SelectionChanged="DesktopLyricsPresetChanged">
                                         <GridViewItem Tag="Blue" x:Uid="DesktopBlueSwatch" AutomationProperties.Name="清蓝">
@@ -1548,104 +1748,233 @@
                                         </GridViewItem>
                                     </GridView>
                                 </StackPanel>
-                                <Rectangle Height="1" Fill="{ThemeResource CardStrokeColorDefaultBrush}"/>
-                                <Grid Padding="68,12,16,12" MinHeight="60" ColumnSpacing="16">
+                                <Rectangle Style="{StaticResource SettingsDividerStyle}"/>
+                                <Grid Tag="SettingsGroupRow" Style="{StaticResource SettingsGroupRowStyle}">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="260"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock x:Uid="DesktopPlayedColor" Text="已播放颜色" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                                    <Button Grid.Column="1" AutomationProperties.Name="已播放" x:Uid="DesktopPlayedColorAction" VerticalAlignment="Center">
-                                        <Border x:Name="DesktopLyricsHighlightColorPreview" Width="80" Height="24" Background="#4FDFFF" CornerRadius="4"/>
-                                        <Button.Flyout>
-                                            <Flyout>
-                                                <ColorPicker x:Name="DesktopLyricsHighlightColorPicker" IsAlphaEnabled="False" Color="#4FDFFF" ColorChanged="DesktopLyricsHighlightColorPicker_ColorChanged"/>
-                                            </Flyout>
-                                        </Button.Flyout>
-                                    </Button>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock x:Uid="DesktopPlayedColor" Text="已播放颜色" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <Grid Grid.Column="1" Style="{StaticResource SettingsControlHostStyle}">
+                                        <Button AutomationProperties.Name="已播放" x:Uid="DesktopPlayedColorAction" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <Border x:Name="DesktopLyricsHighlightColorPreview" Width="80" Height="24" Background="#4FDFFF" CornerRadius="4"/>
+                                            <Button.Flyout>
+                                                <Flyout>
+                                                    <ColorPicker x:Name="DesktopLyricsHighlightColorPicker" IsAlphaEnabled="False" Color="#4FDFFF" ColorChanged="DesktopLyricsHighlightColorPicker_ColorChanged"/>
+                                                </Flyout>
+                                            </Button.Flyout>
+                                        </Button>
+                                    </Grid>
                                 </Grid>
-                                <Rectangle Height="1" Fill="{ThemeResource CardStrokeColorDefaultBrush}"/>
-                                <Grid Padding="68,12,16,12" MinHeight="60" ColumnSpacing="16">
+                                <Rectangle Style="{StaticResource SettingsDividerStyle}"/>
+                                <Grid Tag="SettingsGroupRow" Style="{StaticResource SettingsGroupRowStyle}">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="260"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock x:Uid="DesktopUnplayedColor" Text="未播放颜色" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                                    <Button Grid.Column="1" AutomationProperties.Name="未播放" x:Uid="DesktopUnplayedColorAction" VerticalAlignment="Center">
-                                        <Border x:Name="DesktopLyricsColorPreview" Width="80" Height="24" Background="#FFFFFF" CornerRadius="4"/>
-                                        <Button.Flyout>
-                                            <Flyout>
-                                                <ColorPicker x:Name="DesktopLyricsColorPicker" IsAlphaEnabled="False" Color="#FFFFFF" ColorChanged="DesktopLyricsColorPicker_ColorChanged"/>
-                                            </Flyout>
-                                        </Button.Flyout>
-                                    </Button>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock x:Uid="DesktopUnplayedColor" Text="未播放颜色" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <Grid Grid.Column="1" Style="{StaticResource SettingsControlHostStyle}">
+                                        <Button AutomationProperties.Name="未播放" x:Uid="DesktopUnplayedColorAction" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <Border x:Name="DesktopLyricsColorPreview" Width="80" Height="24" Background="#FFFFFF" CornerRadius="4"/>
+                                            <Button.Flyout>
+                                                <Flyout>
+                                                    <ColorPicker x:Name="DesktopLyricsColorPicker" IsAlphaEnabled="False" Color="#FFFFFF" ColorChanged="DesktopLyricsColorPicker_ColorChanged"/>
+                                                </Flyout>
+                                            </Button.Flyout>
+                                        </Button>
+                                    </Grid>
                                 </Grid>
-                                <Rectangle Height="1" Fill="{ThemeResource CardStrokeColorDefaultBrush}"/>
-                                <Grid Padding="68,12,16,12" MinHeight="60" ColumnSpacing="16">
+                                <Rectangle Style="{StaticResource SettingsDividerStyle}"/>
+                                <Grid Tag="SettingsGroupRow" Style="{StaticResource SettingsGroupRowStyle}">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="260"/>
                                     </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
                                     <StackPanel VerticalAlignment="Center">
                                         <TextBlock x:Uid="DesktopKaraokeLabel" Text="逐字显示" TextWrapping="Wrap"/>
                                         <TextBlock x:Uid="DesktopKaraokeHint" Style="{StaticResource SettingsDescriptionStyle}" Text="歌词没有逐字时间时，整句一起高亮"/>
                                     </StackPanel>
-                                    <ToggleSwitch x:Name="DesktopLyricsKaraokeToggle" x:Uid="DesktopKaraoke" Grid.Column="1" AutomationProperties.Name="逐字显示" Style="{StaticResource SettingsToggleStyle}" Toggled="DesktopLyricsSettingChanged"/>
+                                    <Grid Grid.Column="1" Style="{StaticResource SettingsControlHostStyle}">
+                                        <ToggleSwitch x:Name="DesktopLyricsKaraokeToggle" x:Uid="DesktopKaraoke" AutomationProperties.Name="逐字显示" Style="{StaticResource SettingsToggleStyle}" Toggled="DesktopLyricsSettingChanged"/>
+                                    </Grid>
                                 </Grid>
-                                <Rectangle Height="1" Fill="{ThemeResource CardStrokeColorDefaultBrush}"/>
-                                <Grid Padding="68,12,16,12" MinHeight="60" ColumnSpacing="16">
+                                <Rectangle Style="{StaticResource SettingsDividerStyle}"/>
+                                <Grid Tag="SettingsGroupRow" Style="{StaticResource SettingsGroupRowStyle}">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="260"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock x:Uid="DesktopBackgroundLabel" Text="背景不透明度" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                                        <Slider x:Name="DesktopLyricsBackgroundSlider" Width="200" Minimum="0" Maximum="100" StepFrequency="1" VerticalAlignment="Center" ValueChanged="DesktopLyricsBackgroundSlider_ValueChanged" AutomationProperties.Name="背景不透明度" x:Uid="DesktopBackgroundSlider"/>
-                                        <TextBlock x:Name="DesktopLyricsBackgroundValueText" MinWidth="40" TextAlignment="Right" VerticalAlignment="Center"/>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock x:Uid="DesktopBackgroundLabel" Text="背景不透明度" TextWrapping="Wrap"/>
                                     </StackPanel>
+                                    <Grid Grid.Column="1" Style="{StaticResource SettingsControlHostStyle}">
+                                        <Grid ColumnSpacing="12" VerticalAlignment="Center">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="48"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Slider x:Name="DesktopLyricsBackgroundSlider" Minimum="0" Maximum="100" StepFrequency="1" VerticalAlignment="Center" ValueChanged="DesktopLyricsBackgroundSlider_ValueChanged" AutomationProperties.Name="背景不透明度" x:Uid="DesktopBackgroundSlider"/>
+                                            <TextBlock x:Name="DesktopLyricsBackgroundValueText" Grid.Column="1" TextAlignment="Right" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </Grid>
                                 </Grid>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource SettingsCardStyle}" Padding="20">
-                            <StackPanel Spacing="16">
-                                <TextBlock x:Uid="DesktopTypographyTitle" Text="字样" FontWeight="SemiBold" FontSize="16"/>
-                                <TextBlock x:Uid="DesktopFontLabel" Text="字号"/>
-                                <Grid ColumnSpacing="12">
+                        <Border Style="{StaticResource SettingsGroupCardStyle}">
+                            <StackPanel>
+                                <Grid Tag="SettingsGroupRow" Style="{StaticResource SettingsGroupHeaderStyle}">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="110"/>
+                                        <ColumnDefinition Width="260"/>
                                     </Grid.ColumnDefinitions>
-                                    <Slider x:Name="DesktopLyricsFontSlider" Minimum="16" Maximum="72" Value="32" StepFrequency="1" ValueChanged="DesktopLyricsFontSlider_ValueChanged" AutomationProperties.Name="字号" x:Uid="DesktopFontSlider"/>
-                                    <NumberBox x:Name="DesktopLyricsFontNumberBox" Grid.Column="1" Minimum="16" Maximum="72" Value="32" SmallChange="1" SpinButtonPlacementMode="Compact" ValueChanged="DesktopLyricsFontNumberBox_ValueChanged" AutomationProperties.Name="字号" x:Uid="DesktopFontNumber"/>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <Grid Style="{StaticResource SettingsLabelHostStyle}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Style="{StaticResource SettingsIconStyle}">
+                                            <FontIcon FontSize="16" Glyph="&#xE8D2;"/>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock x:Uid="DesktopTypographyTitle" FontWeight="SemiBold" Text="字样"/>
+                                            <TextBlock x:Uid="DesktopTypographyDescription" Style="{StaticResource SettingsDescriptionStyle}" Text="字号、字重、字体和描边"/>
+                                        </StackPanel>
+                                    </Grid>
                                 </Grid>
-                                <TextBlock x:Uid="DesktopWeightLabel" Text="字重"/>
-                                <ComboBox x:Name="DesktopLyricsFontWeightComboBox" x:Uid="DesktopWeightGroup" AutomationProperties.Name="字重" SelectedIndex="1" SelectionChanged="DesktopLyricsSettingChanged">
-                                    <ComboBoxItem Tag="Normal" x:Uid="DesktopWeightNormal" Content="常规"/>
-                                    <ComboBoxItem Tag="SemiBold" x:Uid="DesktopWeightSemiBold" Content="半粗"/>
-                                    <ComboBoxItem Tag="Bold" x:Uid="DesktopWeightBold" Content="粗体"/>
-                                </ComboBox>
-                                <TextBlock x:Uid="DesktopFontFamilyLabel" Text="字体"/>
-                                <ComboBox x:Name="DesktopLyricsFontFamilyComboBox" x:Uid="DesktopFontFamilyGroup" AutomationProperties.Name="字体" MinWidth="240" MaxDropDownHeight="420" SelectionChanged="DesktopLyricsSettingChanged"/>
-                                <TextBlock x:Uid="DesktopStrokeLabel" Text="描边粗细（0 为关闭）"/>
-                                <Grid ColumnSpacing="12">
+                                <Rectangle Style="{StaticResource SettingsDividerStyle}"/>
+                                <Grid Tag="SettingsGroupRow" Style="{StaticResource SettingsGroupRowStyle}">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="110"/>
+                                        <ColumnDefinition Width="260"/>
                                     </Grid.ColumnDefinitions>
-                                    <Slider x:Name="DesktopLyricsStrokeSlider" Minimum="0" Maximum="8" Value="4" StepFrequency="0.5" ValueChanged="DesktopLyricsStrokeSlider_ValueChanged" AutomationProperties.Name="描边粗细" x:Uid="DesktopStrokeSlider"/>
-                                    <NumberBox x:Name="DesktopLyricsStrokeNumberBox" Grid.Column="1" Minimum="0" Maximum="8" Value="4" SmallChange="0.5" SpinButtonPlacementMode="Compact" ValueChanged="DesktopLyricsStrokeNumberBox_ValueChanged" AutomationProperties.Name="描边粗细" x:Uid="DesktopStrokeNumber"/>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock x:Uid="DesktopFontLabel" Text="字号" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <Grid Grid.Column="1" Style="{StaticResource SettingsControlHostStyle}">
+                                        <Grid ColumnSpacing="12" VerticalAlignment="Center">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="100"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Slider x:Name="DesktopLyricsFontSlider" Minimum="16" Maximum="72" Value="32" StepFrequency="1" VerticalAlignment="Center" ValueChanged="DesktopLyricsFontSlider_ValueChanged" AutomationProperties.Name="字号" x:Uid="DesktopFontSlider"/>
+                                            <NumberBox x:Name="DesktopLyricsFontNumberBox" Grid.Column="1" Minimum="16" Maximum="72" Value="32" SmallChange="1" SpinButtonPlacementMode="Compact" VerticalAlignment="Center" ValueChanged="DesktopLyricsFontNumberBox_ValueChanged" AutomationProperties.Name="字号" x:Uid="DesktopFontNumber"/>
+                                        </Grid>
+                                    </Grid>
                                 </Grid>
-                                <StackPanel Spacing="6">
-                                    <TextBlock x:Uid="DesktopStrokeColor" Text="描边颜色"/>
-                                    <Button AutomationProperties.Name="描边颜色" x:Uid="DesktopStrokeColorAction">
-                                        <Border x:Name="DesktopLyricsStrokeColorPreview" Width="80" Height="24" Background="#000000" CornerRadius="4"/>
-                                        <Button.Flyout>
-                                            <Flyout>
-                                                <ColorPicker x:Name="DesktopLyricsStrokeColorPicker" IsAlphaEnabled="False" Color="#000000" ColorChanged="DesktopLyricsStrokeColorPicker_ColorChanged"/>
-                                            </Flyout>
-                                        </Button.Flyout>
-                                    </Button>
-                                </StackPanel>
+                                <Rectangle Style="{StaticResource SettingsDividerStyle}"/>
+                                <Grid Tag="SettingsGroupRow" Style="{StaticResource SettingsGroupRowStyle}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="260"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock x:Uid="DesktopWeightLabel" Text="字重" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <Grid Grid.Column="1" Style="{StaticResource SettingsControlHostStyle}">
+                                        <ComboBox x:Name="DesktopLyricsFontWeightComboBox" x:Uid="DesktopWeightGroup" AutomationProperties.Name="字重" HorizontalAlignment="Stretch" VerticalAlignment="Center" SelectedIndex="1" SelectionChanged="DesktopLyricsSettingChanged">
+                                            <ComboBoxItem Tag="Normal" x:Uid="DesktopWeightNormal" Content="常规"/>
+                                            <ComboBoxItem Tag="SemiBold" x:Uid="DesktopWeightSemiBold" Content="半粗"/>
+                                            <ComboBoxItem Tag="Bold" x:Uid="DesktopWeightBold" Content="粗体"/>
+                                        </ComboBox>
+                                    </Grid>
+                                </Grid>
+                                <Rectangle Style="{StaticResource SettingsDividerStyle}"/>
+                                <Grid Tag="SettingsGroupRow" Style="{StaticResource SettingsGroupRowStyle}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="260"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock x:Uid="DesktopFontFamilyLabel" Text="字体" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <Grid Grid.Column="1" Style="{StaticResource SettingsControlHostStyle}">
+                                        <ComboBox x:Name="DesktopLyricsFontFamilyComboBox" x:Uid="DesktopFontFamilyGroup" AutomationProperties.Name="字体" HorizontalAlignment="Stretch" VerticalAlignment="Center" MaxDropDownHeight="420" SelectionChanged="DesktopLyricsSettingChanged"/>
+                                    </Grid>
+                                </Grid>
+                                <Rectangle Style="{StaticResource SettingsDividerStyle}"/>
+                                <Grid Tag="SettingsGroupRow" Style="{StaticResource SettingsGroupRowStyle}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="260"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock x:Uid="DesktopStrokeLabel" Text="描边粗细（0 为关闭）" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <Grid Grid.Column="1" Style="{StaticResource SettingsControlHostStyle}">
+                                        <Grid ColumnSpacing="12" VerticalAlignment="Center">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="100"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Slider x:Name="DesktopLyricsStrokeSlider" Minimum="0" Maximum="8" Value="4" StepFrequency="0.5" VerticalAlignment="Center" ValueChanged="DesktopLyricsStrokeSlider_ValueChanged" AutomationProperties.Name="描边粗细" x:Uid="DesktopStrokeSlider"/>
+                                            <NumberBox x:Name="DesktopLyricsStrokeNumberBox" Grid.Column="1" Minimum="0" Maximum="8" Value="4" SmallChange="0.5" SpinButtonPlacementMode="Compact" VerticalAlignment="Center" ValueChanged="DesktopLyricsStrokeNumberBox_ValueChanged" AutomationProperties.Name="描边粗细" x:Uid="DesktopStrokeNumber"/>
+                                        </Grid>
+                                    </Grid>
+                                </Grid>
+                                <Rectangle Style="{StaticResource SettingsDividerStyle}"/>
+                                <Grid Tag="SettingsGroupRow" Style="{StaticResource SettingsGroupRowStyle}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="260"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock x:Uid="DesktopStrokeColor" Text="描边颜色" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <Grid Grid.Column="1" Style="{StaticResource SettingsControlHostStyle}">
+                                        <Button AutomationProperties.Name="描边颜色" x:Uid="DesktopStrokeColorAction" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <Border x:Name="DesktopLyricsStrokeColorPreview" Width="80" Height="24" Background="#000000" CornerRadius="4"/>
+                                            <Button.Flyout>
+                                                <Flyout>
+                                                    <ColorPicker x:Name="DesktopLyricsStrokeColorPicker" IsAlphaEnabled="False" Color="#000000" ColorChanged="DesktopLyricsStrokeColorPicker_ColorChanged"/>
+                                                </Flyout>
+                                            </Button.Flyout>
+                                        </Button>
+                                    </Grid>
+                                </Grid>
                             </StackPanel>
                         </Border>
                     </StackPanel>
