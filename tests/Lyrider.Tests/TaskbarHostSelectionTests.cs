@@ -109,4 +109,20 @@ public sealed class TaskbarHostSelectionTests
     {
         Assert.AreEqual(0, TaskbarHostSelection.Select([true, true], -1));
     }
+
+    [TestMethod]
+    [DataRow(@"\\.\DISPLAY2", 2)]
+    [DataRow(@"\\.\DISPLAY12", 12)]
+    public void DisplayNumber_DeviceNameEndsWithDigits_ReturnsNumber(string deviceName, int expected)
+    {
+        Assert.AreEqual(expected, new TaskbarMonitor(deviceName, false, 1920, 1080).DisplayNumber);
+    }
+
+    [TestMethod]
+    [DataRow("")]
+    [DataRow(@"\\.\DISPLAY")]
+    public void DisplayNumber_NoTrailingDigits_ReturnsNull(string deviceName)
+    {
+        Assert.IsNull(new TaskbarMonitor(deviceName, false, 1920, 1080).DisplayNumber);
+    }
 }

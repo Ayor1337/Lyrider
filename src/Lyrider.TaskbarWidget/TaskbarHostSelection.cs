@@ -6,7 +6,26 @@ namespace Lyrider.TaskbarWidget;
 public readonly record struct ZOrderedWindow(PixelRect Bounds, bool IsTopmost, bool IsMaximizedWithCaption);
 
 /// <summary>
-/// 决定任务栏挂件挂在哪一条任务栏上：主屏被全屏程序占据时，换到空闲屏幕的任务栏。
+/// 一块带任务栏的显示器。<see cref="DeviceName" /> 形如 <c>\\.\DISPLAY2</c>，用作保存的设置值；
+/// 宽高为物理像素。
+/// </summary>
+public sealed record TaskbarMonitor(string DeviceName, bool IsPrimary, int Width, int Height)
+{
+    /// <summary>设备名末尾的编号，即 DISPLAY2 中的 2；无法解析时为 null。</summary>
+    public int? DisplayNumber
+    {
+        get
+        {
+            var digits = DeviceName.Length - DeviceName.AsSpan().TrimEnd("0123456789").Length;
+            return digits > 0 && int.TryParse(DeviceName.AsSpan(DeviceName.Length - digits), out var number)
+                ? number
+                : null;
+        }
+    }
+}
+
+/// <summary>
+/// 决定任务栏挂件挂在哪一条任务栏上：首选屏幕被全屏程序占据时，换到空闲屏幕的任务栏。
 /// 纯逻辑，不含 WPF / Win32 类型。
 /// </summary>
 public static class TaskbarHostSelection
@@ -44,8 +63,8 @@ public static class TaskbarHostSelection
     }
 
     /// <summary>
-    /// 返回应挂靠的任务栏下标。下标 0 是主任务栏；主屏空闲时总是回到主屏，
-    /// 否则优先保留当前任务栏，再选第一个空闲的副任务栏；全部被占时保持现状。
+    /// 返回应挂靠的任务栏下标。下标 0 是首选任务栏（默认为主任务栏）；它空闲时总是回到它，
+    /// 否则优先保留当前任务栏，再选第一个空闲的其他任务栏；全部被占时保持现状。
     /// </summary>
     public static int Select(IReadOnlyList<bool> occupied, int currentIndex)
     {

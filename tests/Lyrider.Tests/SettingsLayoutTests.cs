@@ -226,9 +226,32 @@ public sealed class SettingsLayoutTests
             sections.Select(section => section.Elements().First().Attribute(XamlNamespace + "Uid")?.Value).ToArray(),
             navUids);
         CollectionAssert.AreEqual(
-            new[] { null, "Collapsed", "Collapsed", "Collapsed", "Collapsed" },
+            new[] { null, "Collapsed", "Collapsed", "Collapsed", "Collapsed", "Collapsed", "Collapsed" },
             sections.Select(section => section.Attribute("Visibility")?.Value).ToArray());
     }
+
+    [TestMethod]
+    public void SettingsPage_GeneralAndTaskbarSections_OwnTheirCards()
+    {
+        var document = XDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "MainWindow.xaml"));
+        var sections = FindNamedElement(document, "SettingsSectionsPanel")!.Elements().ToArray();
+        CollectionAssert.AreEqual(
+            new[] { "常规", "外观", "歌词与播放", "任务栏歌词", "桌面歌词", "实验", "Cider 连接" },
+            sections.Select(section => section.Elements().First().Attribute("Text")?.Value).ToArray());
+
+        AssertSectionRows(sections[0], "SilentStartupSettingsRow", "MinimizeToTraySettingsRow",
+            "LyricsCacheLocationSettingsRow", "LyricsCacheClearSettingsRow");
+        AssertSectionRows(sections[3], "TaskbarWidgetSettingsRow", "TaskbarLyricsSettingsRow", "TaskbarMonitorSettingsRow");
+        Assert.AreEqual("ComboBox", FindNamedElement(document, "TaskbarMonitorComboBox")?.Name.LocalName);
+        Assert.IsTrue(FindNamedElement(document, "TaskbarMonitorComboBox")!.Ancestors().Contains(sections[3]));
+    }
+
+    private static void AssertSectionRows(XElement section, params string[] rowNames) =>
+        CollectionAssert.AreEqual(
+            rowNames,
+            section.Elements().ElementAt(1).Elements()
+                .Select(card => card.Elements().First().Attribute(XamlNamespace + "Name")?.Value)
+                .ToArray());
 
     private static XElement? FindNamedElement(XDocument document, string name) =>
         document.Descendants().SingleOrDefault(element =>

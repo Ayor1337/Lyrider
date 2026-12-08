@@ -757,6 +757,12 @@
                     SelectionChanged="SettingsNavList_SelectionChanged">
                     <ListViewItem Style="{StaticResource SettingsNavItemStyle}">
                         <StackPanel Orientation="Horizontal" Spacing="14">
+                            <FontIcon FontSize="16" Glyph="&#xE713;" />
+                            <TextBlock x:Uid="Main_126" VerticalAlignment="Center" Text="常规" />
+                        </StackPanel>
+                    </ListViewItem>
+                    <ListViewItem Style="{StaticResource SettingsNavItemStyle}">
+                        <StackPanel Orientation="Horizontal" Spacing="14">
                             <FontIcon FontSize="16" Glyph="&#xE790;" />
                             <TextBlock x:Uid="Main_029" VerticalAlignment="Center" Text="外观" />
                         </StackPanel>
@@ -765,6 +771,12 @@
                         <StackPanel Orientation="Horizontal" Spacing="14">
                             <FontIcon FontSize="16" Glyph="&#xE8D6;" />
                             <TextBlock x:Uid="Main_039" VerticalAlignment="Center" Text="歌词与播放" />
+                        </StackPanel>
+                    </ListViewItem>
+                    <ListViewItem Style="{StaticResource SettingsNavItemStyle}">
+                        <StackPanel Orientation="Horizontal" Spacing="14">
+                            <FontIcon FontSize="16" Glyph="&#xE7F8;" />
+                            <TextBlock x:Uid="Main_127" VerticalAlignment="Center" Text="任务栏歌词" />
                         </StackPanel>
                     </ListViewItem>
                     <ListViewItem Style="{StaticResource SettingsNavItemStyle}">
@@ -796,6 +808,165 @@
                     HorizontalScrollMode="Disabled">
                     <StackPanel x:Name="SettingsSectionsPanel" Margin="24,0,50,0" HorizontalAlignment="Stretch">
                     <StackPanel Spacing="4">
+                        <TextBlock x:Uid="Main_126" Style="{StaticResource SettingsSectionHeaderStyle}" Text="常规" />
+                        <StackPanel Spacing="4">
+                            <Border Style="{StaticResource SettingsCardStyle}">
+                                <Grid x:Name="SilentStartupSettingsRow" RowSpacing="10" ColumnSpacing="24">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="260" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <Grid Style="{StaticResource SettingsLabelHostStyle}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Style="{StaticResource SettingsIconStyle}">
+                                            <FontIcon FontSize="16" Glyph="&#xE708;" />
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock x:Uid="Main_096" FontWeight="SemiBold" Text="静默启动" />
+                                            <TextBlock x:Uid="Main_097" Style="{StaticResource SettingsDescriptionStyle}" Text="启动时不显示主窗口，仅在托盘中运行；下次启动生效" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid
+                                        Grid.Column="1"
+                                        Style="{StaticResource SettingsControlHostStyle}"
+                                        Width="260"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Center">
+                                        <ToggleSwitch
+                                            x:Name="SilentStartupToggle"
+                                            Style="{StaticResource SettingsToggleStyle}"
+                                            HorizontalAlignment="Right"
+                                            VerticalAlignment="Center" />
+                                    </Grid>
+                                </Grid>
+                            </Border>
+                            <Border Style="{StaticResource SettingsCardStyle}">
+                                <Grid x:Name="MinimizeToTraySettingsRow" RowSpacing="10" ColumnSpacing="24">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="260" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <Grid Style="{StaticResource SettingsLabelHostStyle}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Style="{StaticResource SettingsIconStyle}">
+                                            <FontIcon FontSize="16" Glyph="&#xE7E8;" />
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock x:Uid="Main_056" FontWeight="SemiBold" Text="关闭时最小化到托盘" />
+                                            <TextBlock x:Uid="Main_057" Style="{StaticResource SettingsDescriptionStyle}" Text="点击窗口关闭按钮时隐藏到托盘；在应用菜单中选择“退出”会直接关闭" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid
+                                        Grid.Column="1"
+                                        Style="{StaticResource SettingsControlHostStyle}"
+                                        Width="260"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Center">
+                                        <ToggleSwitch
+                                            x:Name="MinimizeToTrayToggle"
+                                            Style="{StaticResource SettingsToggleStyle}"
+                                            HorizontalAlignment="Right"
+                                            VerticalAlignment="Center" />
+                                    </Grid>
+                                </Grid>
+                            </Border>
+                            <Border Style="{StaticResource SettingsCardStyle}">
+                                <Grid x:Name="LyricsCacheLocationSettingsRow" RowSpacing="10" ColumnSpacing="24">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="260" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <Grid Style="{StaticResource SettingsLabelHostStyle}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Style="{StaticResource SettingsIconStyle}">
+                                            <FontIcon FontSize="16" Glyph="&#xE8B7;" />
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock x:Uid="Main_111" FontWeight="SemiBold" Text="缓存位置" />
+                                            <TextBlock x:Uid="Main_112" Style="{StaticResource SettingsDescriptionStyle}" Text="找到的歌词和封面保存在这里，再次播放无需重新下载；更换位置后从空缓存开始" />
+                                            <TextBlock
+                                                x:Name="LyricsCacheDirectoryText"
+                                                Style="{StaticResource SettingsDescriptionStyle}"
+                                                IsTextSelectionEnabled="True" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid
+                                        Grid.Column="1"
+                                        Style="{StaticResource SettingsControlHostStyle}"
+                                        Width="260"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <Button x:Name="LyricsCacheBrowseButton" x:Uid="Main_113" Content="更改" Click="LyricsCacheBrowseButton_Click" />
+                                            <Button x:Name="LyricsCacheDefaultButton" x:Uid="Main_114" Content="恢复默认" Click="LyricsCacheDefaultButton_Click" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Grid>
+                            </Border>
+                            <Border Style="{StaticResource SettingsCardStyle}">
+                                <Grid x:Name="LyricsCacheClearSettingsRow" RowSpacing="10" ColumnSpacing="24">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="260" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <Grid Style="{StaticResource SettingsLabelHostStyle}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Style="{StaticResource SettingsIconStyle}">
+                                            <FontIcon FontSize="16" Glyph="&#xE74D;" />
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock x:Uid="Main_115" FontWeight="SemiBold" Text="清除缓存" />
+                                            <TextBlock x:Name="LyricsCacheSizeText" Style="{StaticResource SettingsDescriptionStyle}" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid
+                                        Grid.Column="1"
+                                        Style="{StaticResource SettingsControlHostStyle}"
+                                        Width="260"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Center">
+                                        <Button
+                                            x:Name="LyricsCacheClearButton"
+                                            x:Uid="Main_116"
+                                            Content="清除"
+                                            HorizontalAlignment="Right"
+                                            VerticalAlignment="Center"
+                                            Click="LyricsCacheClearButton_Click" />
+                                    </Grid>
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <StackPanel Spacing="4" Visibility="Collapsed">
                         <TextBlock x:Uid="Main_029" Style="{StaticResource SettingsSectionHeaderStyle}" Text="外观" />
                         <StackPanel Spacing="4">
                             <Border Style="{StaticResource SettingsCardStyle}">
@@ -1192,85 +1363,12 @@
                                     </Grid>
                                 </Grid>
                             </Border>
-                            <Border Style="{StaticResource SettingsCardStyle}">
-                                <Grid x:Name="LyricsCacheLocationSettingsRow" RowSpacing="10" ColumnSpacing="24">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="260" />
-                                    </Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="Auto" />
-                                    </Grid.RowDefinitions>
-                                    <Grid Style="{StaticResource SettingsLabelHostStyle}">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <Border Style="{StaticResource SettingsIconStyle}">
-                                            <FontIcon FontSize="16" Glyph="&#xE8B7;" />
-                                        </Border>
-                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                            <TextBlock x:Uid="Main_111" FontWeight="SemiBold" Text="缓存位置" />
-                                            <TextBlock x:Uid="Main_112" Style="{StaticResource SettingsDescriptionStyle}" Text="找到的歌词和封面保存在这里，再次播放无需重新下载；更换位置后从空缓存开始" />
-                                            <TextBlock
-                                                x:Name="LyricsCacheDirectoryText"
-                                                Style="{StaticResource SettingsDescriptionStyle}"
-                                                IsTextSelectionEnabled="True" />
-                                        </StackPanel>
-                                    </Grid>
-                                    <Grid
-                                        Grid.Column="1"
-                                        Style="{StaticResource SettingsControlHostStyle}"
-                                        Width="260"
-                                        HorizontalAlignment="Right"
-                                        VerticalAlignment="Center">
-                                        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                            <Button x:Name="LyricsCacheBrowseButton" x:Uid="Main_113" Content="更改" Click="LyricsCacheBrowseButton_Click" />
-                                            <Button x:Name="LyricsCacheDefaultButton" x:Uid="Main_114" Content="恢复默认" Click="LyricsCacheDefaultButton_Click" />
-                                        </StackPanel>
-                                    </Grid>
-                                </Grid>
-                            </Border>
-                            <Border Style="{StaticResource SettingsCardStyle}">
-                                <Grid x:Name="LyricsCacheClearSettingsRow" RowSpacing="10" ColumnSpacing="24">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="260" />
-                                    </Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="Auto" />
-                                    </Grid.RowDefinitions>
-                                    <Grid Style="{StaticResource SettingsLabelHostStyle}">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <Border Style="{StaticResource SettingsIconStyle}">
-                                            <FontIcon FontSize="16" Glyph="&#xE74D;" />
-                                        </Border>
-                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                            <TextBlock x:Uid="Main_115" FontWeight="SemiBold" Text="清除缓存" />
-                                            <TextBlock x:Name="LyricsCacheSizeText" Style="{StaticResource SettingsDescriptionStyle}" />
-                                        </StackPanel>
-                                    </Grid>
-                                    <Grid
-                                        Grid.Column="1"
-                                        Style="{StaticResource SettingsControlHostStyle}"
-                                        Width="260"
-                                        HorizontalAlignment="Right"
-                                        VerticalAlignment="Center">
-                                        <Button
-                                            x:Name="LyricsCacheClearButton"
-                                            x:Uid="Main_116"
-                                            Content="清除"
-                                            HorizontalAlignment="Right"
-                                            VerticalAlignment="Center"
-                                            Click="LyricsCacheClearButton_Click" />
-                                    </Grid>
-                                </Grid>
-                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <StackPanel Spacing="4" Visibility="Collapsed">
+                        <TextBlock x:Uid="Main_127" Style="{StaticResource SettingsSectionHeaderStyle}" Text="任务栏歌词" />
+                        <StackPanel Spacing="4">
                             <Border Style="{StaticResource SettingsCardStyle}">
                                 <Grid x:Name="TaskbarWidgetSettingsRow" RowSpacing="10" ColumnSpacing="24">
                                     <Grid.ColumnDefinitions>
@@ -1291,7 +1389,7 @@
                                         </Border>
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                             <TextBlock x:Uid="Main_052" FontWeight="SemiBold" Text="任务栏播放状态" />
-                                            <TextBlock x:Uid="Main_053" Style="{StaticResource SettingsDescriptionStyle}" Text="在 Windows 11 主任务栏的小组件旁显示播放信息" />
+                                            <TextBlock x:Uid="Main_053" Style="{StaticResource SettingsDescriptionStyle}" Text="在 Windows 11 任务栏的小组件旁显示播放信息" />
                                         </StackPanel>
                                     </Grid>
                                     <Grid
@@ -1346,7 +1444,7 @@
                                 </Grid>
                             </Border>
                             <Border Style="{StaticResource SettingsCardStyle}">
-                                <Grid x:Name="SilentStartupSettingsRow" RowSpacing="10" ColumnSpacing="24">
+                                <Grid x:Name="TaskbarMonitorSettingsRow" RowSpacing="10" ColumnSpacing="24">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="260" />
@@ -1361,11 +1459,11 @@
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
                                         <Border Style="{StaticResource SettingsIconStyle}">
-                                            <FontIcon FontSize="16" Glyph="&#xE708;" />
+                                            <FontIcon FontSize="16" Glyph="&#xE7F4;" />
                                         </Border>
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                            <TextBlock x:Uid="Main_096" FontWeight="SemiBold" Text="静默启动" />
-                                            <TextBlock x:Uid="Main_097" Style="{StaticResource SettingsDescriptionStyle}" Text="启动时不显示主窗口，仅在托盘中运行；下次启动生效" />
+                                            <TextBlock x:Uid="Main_128" FontWeight="SemiBold" Text="所在屏幕" />
+                                            <TextBlock x:Uid="Main_129" Style="{StaticResource SettingsDescriptionStyle}" Text="其他屏幕需先在 Windows 任务栏设置中开启“在所有显示器上显示我的任务栏”；所选屏幕不可用时回到主屏幕" />
                                         </StackPanel>
                                     </Grid>
                                     <Grid
@@ -1374,48 +1472,9 @@
                                         Width="260"
                                         HorizontalAlignment="Right"
                                         VerticalAlignment="Center">
-                                        <ToggleSwitch
-                                            x:Name="SilentStartupToggle"
-                                            Style="{StaticResource SettingsToggleStyle}"
-                                            HorizontalAlignment="Right"
-                                            VerticalAlignment="Center" />
-                                    </Grid>
-                                </Grid>
-                            </Border>
-                            <Border Style="{StaticResource SettingsCardStyle}">
-                                <Grid x:Name="MinimizeToTraySettingsRow" RowSpacing="10" ColumnSpacing="24">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="260" />
-                                    </Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="Auto" />
-                                    </Grid.RowDefinitions>
-                                    <Grid Style="{StaticResource SettingsLabelHostStyle}">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <Border Style="{StaticResource SettingsIconStyle}">
-                                            <FontIcon FontSize="16" Glyph="&#xE7E8;" />
-                                        </Border>
-                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                            <TextBlock x:Uid="Main_056" FontWeight="SemiBold" Text="关闭时最小化到托盘" />
-                                            <TextBlock x:Uid="Main_057" Style="{StaticResource SettingsDescriptionStyle}" Text="点击窗口关闭按钮时隐藏到托盘；在应用菜单中选择“退出”会直接关闭" />
-                                        </StackPanel>
-                                    </Grid>
-                                    <Grid
-                                        Grid.Column="1"
-                                        Style="{StaticResource SettingsControlHostStyle}"
-                                        Width="260"
-                                        HorizontalAlignment="Right"
-                                        VerticalAlignment="Center">
-                                        <ToggleSwitch
-                                            x:Name="MinimizeToTrayToggle"
-                                            Style="{StaticResource SettingsToggleStyle}"
-                                            HorizontalAlignment="Right"
-                                            VerticalAlignment="Center" />
+                                        <ComboBox
+                                            x:Name="TaskbarMonitorComboBox"
+                                            HorizontalAlignment="Stretch" />
                                     </Grid>
                                 </Grid>
                             </Border>
@@ -2076,7 +2135,7 @@
                                         </Border>
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                             <TextBlock x:Uid="Main_124" FontWeight="SemiBold" Text="全屏时换到其他屏幕的任务栏" />
-                                            <TextBlock x:Uid="Main_125" Style="{StaticResource SettingsDescriptionStyle}" Text="主屏有独占或无边框全屏程序时，任务栏挂件移到空闲屏幕的任务栏，退出全屏后移回" />
+                                            <TextBlock x:Uid="Main_125" Style="{StaticResource SettingsDescriptionStyle}" Text="所选屏幕有独占或无边框全屏程序时，任务栏挂件移到空闲屏幕的任务栏，退出全屏后移回" />
                                         </StackPanel>
                                     </Grid>
                                     <Grid

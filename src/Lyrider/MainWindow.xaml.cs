@@ -285,9 +285,10 @@ public sealed partial class MainWindow : Window
 
         foreach (var row in new[] { ThemeSettingsRow, LanguageSettingsRow, BackgroundSettingsRow, BackgroundBlurSettingsRow,
             LyricFontSettingsRow, LyricsSourceSettingsRow, LyricsTranslationSettingsRow, MusixmatchSettingsRow,
-            ChineseLyricsSettingsRow, TaskbarWidgetSettingsRow, TaskbarLyricsSettingsRow,
+            ChineseLyricsSettingsRow, TaskbarWidgetSettingsRow, TaskbarLyricsSettingsRow, TaskbarMonitorSettingsRow,
             SilentStartupSettingsRow, MinimizeToTraySettingsRow, TaskbarLyricsAlignmentSettingsRow,
-            TaskbarLyricsScrollingSettingsRow, ExitWithCiderSettingsRow, LeadingLyricCreditsSettingsRow,
+            TaskbarLyricsScrollingSettingsRow, TaskbarFullscreenHandoffSettingsRow, ExitWithCiderSettingsRow,
+            LeadingLyricCreditsSettingsRow,
             LyricsCacheLocationSettingsRow,
             LyricsCacheClearSettingsRow })
         {
@@ -2544,6 +2545,7 @@ public sealed partial class MainWindow : Window
         _settings.ShowLyricsTranslation = LyricsTranslationToggle.IsOn;
         _settings.TaskbarWidgetEnabled = TaskbarWidgetToggle.IsOn;
         _settings.ShowLyricsInTaskbar = TaskbarLyricsToggle.IsOn;
+        _settings.TaskbarMonitor = NormalizeToken(SelectedTag(TaskbarMonitorComboBox, string.Empty));
         _settings.RightAlignTaskbarLyrics = TaskbarLyricsAlignmentToggle.IsOn;
         _settings.ScrollTaskbarLyricsIndependently = TaskbarLyricsScrollingToggle.IsOn;
         _settings.MoveTaskbarWidgetOffFullscreen = TaskbarFullscreenHandoffToggle.IsOn;
@@ -2678,6 +2680,7 @@ public sealed partial class MainWindow : Window
         MusixmatchApiKeyPasswordBox.Password = _musixmatchApiKey ?? string.Empty;
         TaskbarWidgetToggle.IsOn = _settings.TaskbarWidgetEnabled;
         TaskbarLyricsToggle.IsOn = _settings.ShowLyricsInTaskbar;
+        LoadTaskbarMonitorOptions();
         TaskbarLyricsAlignmentToggle.IsOn = _settings.RightAlignTaskbarLyrics;
         TaskbarLyricsScrollingToggle.IsOn = _settings.ScrollTaskbarLyricsIndependently;
         TaskbarFullscreenHandoffToggle.IsOn = _settings.MoveTaskbarWidgetOffFullscreen;
@@ -2825,6 +2828,7 @@ public sealed partial class MainWindow : Window
         _taskbarWidgetHost.SetRightAlignedLyrics(_settings.RightAlignTaskbarLyrics);
         _taskbarWidgetHost.SetIndependentLyricScrolling(_settings.ScrollTaskbarLyricsIndependently);
         _taskbarWidgetHost.SetFullscreenHandoff(_settings.MoveTaskbarWidgetOffFullscreen);
+        _taskbarWidgetHost.SetPreferredMonitor(_settings.TaskbarMonitor);
         ApplyExitWithCider();
         if (_settings.TaskbarWidgetEnabled && _taskbarWidgetHost.IsSupported)
         {
@@ -2961,6 +2965,37 @@ public sealed partial class MainWindow : Window
 
     private static string DisplayTranslationText(string text) =>
         ChineseTextConverter.ToSimplified(text);
+
+    /// <summary>每次打开设置时重新列出带任务栏的显示器，接入或拔出屏幕后无需重启。</summary>
+    private void LoadTaskbarMonitorOptions()
+    {
+        var items = TaskbarMonitorComboBox.Items;
+        items.Clear();
+        items.Add(new ComboBoxItem { Tag = string.Empty, Content = AppText.Get("主屏幕", "Primary display") });
+        foreach (var monitor in TaskbarMonitors.GetAvailable().Where(monitor => !monitor.IsPrimary))
+        {
+            items.Add(new ComboBoxItem
+            {
+                Tag = monitor.DeviceName,
+                Content = AppText.Format("显示器 {0}（{1} × {2}）", "Display {0} ({1} × {2})",
+                    monitor.DisplayNumber?.ToString() ?? monitor.DeviceName, monitor.Width, monitor.Height)
+            });
+        }
+
+        // 已保存但当前不可用的屏幕保留为可选项，避免打开设置再保存就丢掉这个选择。
+        var selected = _settings.TaskbarMonitor ?? string.Empty;
+        if (selected.Length > 0 && !items.OfType<ComboBoxItem>()
+            .Any(item => string.Equals(item.Tag as string, selected, StringComparison.OrdinalIgnoreCase)))
+        {
+            var number = new TaskbarMonitor(selected, false, 0, 0).DisplayNumber?.ToString() ?? selected;
+            items.Add(new ComboBoxItem
+            {
+                Tag = selected,
+                Content = AppText.Format("显示器 {0}（当前不可用）", "Display {0} (unavailable)", number)
+            });
+        }
+        SelectByTag(TaskbarMonitorComboBox, selected);
+    }
 
     private static void SelectByTag(ComboBox comboBox, string tag)
     {

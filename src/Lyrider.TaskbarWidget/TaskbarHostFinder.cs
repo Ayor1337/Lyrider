@@ -3,8 +3,8 @@ using System.Text;
 namespace Lyrider.TaskbarWidget;
 
 /// <summary>
-/// Finds the taskbar the widget should parent into: the primary one, or with fullscreen handoff
-/// on, a secondary one while a fullscreen program covers the primary monitor.
+/// Finds the taskbar the widget should parent into: the one on the preferred monitor (the primary
+/// by default), or with fullscreen handoff on, another one while a fullscreen program covers it.
 /// </summary>
 internal static class TaskbarHostFinder
 {
@@ -20,23 +20,32 @@ internal static class TaskbarHostFinder
         SecondaryClassName
     };
 
-    internal static nint Find(bool avoidFullscreen, nint currentHandle)
+    /// <param name="preferredMonitor">
+    /// 首选显示器的设备名（\\.\DISPLAYn）；为空，或该屏幕当前没有任务栏时用主任务栏。
+    /// </param>
+    internal static nint Find(string? preferredMonitor, bool avoidFullscreen, nint currentHandle)
     {
-        var primary = NativeMethods.FindWindow(PrimaryClassName, null);
-        if (!avoidFullscreen || primary == nint.Zero)
+        var taskbars = GetTaskbars();
+        if (taskbars.Count == 0)
         {
-            return primary;
+            return nint.Zero;
         }
 
-        var taskbars = new List<nint> { primary };
-        var secondary = nint.Zero;
-        while ((secondary = NativeMethods.FindWindowEx(nint.Zero, secondary, SecondaryClassName, null)) != nint.Zero)
+        // 首选任务栏排在下标 0，全屏换屏时把它当作"家"。
+        var preferred = string.IsNullOrEmpty(preferredMonitor)
+            ? -1
+            : taskbars.FindIndex(taskbar => string.Equals(
+                taskbar.Monitor?.DeviceName, preferredMonitor, StringComparison.OrdinalIgnoreCase));
+        if (preferred > 0)
         {
-            taskbars.Add(secondary);
+            var taskbar = taskbars[preferred];
+            taskbars.RemoveAt(preferred);
+            taskbars.Insert(0, taskbar);
         }
-        if (taskbars.Count == 1)
+
+        if (!avoidFullscreen || taskbars.Count == 1)
         {
-            return primary;
+            return taskbars[0].Handle;
         }
 
         var windows = GetZOrderedWindows();
@@ -44,26 +53,51 @@ internal static class TaskbarHostFinder
         for (var index = 0; index < taskbars.Count; index++)
         {
             // A taskbar whose monitor cannot be resolved is never a handoff target.
-            occupied[index] = TryGetMonitorBounds(taskbars[index], out var monitor)
-                ? TaskbarHostSelection.IsMonitorOccupied(monitor, windows)
+            occupied[index] = taskbars[index].Monitor is MonitorDetails monitor
+                ? TaskbarHostSelection.IsMonitorOccupied(monitor.Bounds, windows)
                 : index > 0;
         }
 
-        return taskbars[TaskbarHostSelection.Select(occupied, taskbars.IndexOf(currentHandle))];
+        var currentIndex = taskbars.FindIndex(taskbar => taskbar.Handle == currentHandle);
+        return taskbars[TaskbarHostSelection.Select(occupied, currentIndex)].Handle;
     }
 
-    private static bool TryGetMonitorBounds(nint windowHandle, out PixelRect bounds)
+    /// <summary>主任务栏在前，其后是各副屏任务栏；Explorer 未就绪时为空。</summary>
+    internal static List<TaskbarWindow> GetTaskbars()
     {
-        bounds = default;
+        var taskbars = new List<TaskbarWindow>();
+        var primary = NativeMethods.FindWindow(PrimaryClassName, null);
+        if (primary == nint.Zero)
+        {
+            return taskbars;
+        }
+
+        taskbars.Add(new TaskbarWindow(primary, GetMonitor(primary)));
+        var secondary = nint.Zero;
+        while ((secondary = NativeMethods.FindWindowEx(nint.Zero, secondary, SecondaryClassName, null)) != nint.Zero)
+        {
+            taskbars.Add(new TaskbarWindow(secondary, GetMonitor(secondary)));
+        }
+        return taskbars;
+    }
+
+    internal readonly record struct TaskbarWindow(nint Handle, MonitorDetails? Monitor);
+
+    internal readonly record struct MonitorDetails(string DeviceName, PixelRect Bounds, bool IsPrimary);
+
+    private static MonitorDetails? GetMonitor(nint windowHandle)
+    {
         var monitor = NativeMethods.MonitorFromWindow(windowHandle, NativeMethods.MonitorDefaultToNearest);
         var info = new NativeMonitorInfo { Size = System.Runtime.InteropServices.Marshal.SizeOf<NativeMonitorInfo>() };
         if (monitor == nint.Zero || !NativeMethods.GetMonitorInfo(monitor, ref info))
         {
-            return false;
+            return null;
         }
 
-        bounds = info.Monitor.ToPixelRect();
-        return !bounds.IsEmpty;
+        var bounds = info.Monitor.ToPixelRect();
+        return bounds.IsEmpty
+            ? null
+            : new MonitorDetails(info.DeviceName ?? string.Empty, bounds, (info.Flags & NativeMonitorInfo.PrimaryFlag) != 0);
     }
 
     private static List<ZOrderedWindow> GetZOrderedWindows()
@@ -139,5 +173,30 @@ internal static class TaskbarHostFinder
             bounds,
             (extendedStyle & NativeMethods.WsExTopmost) != 0,
             NativeMethods.IsZoomed(handle) && (style & NativeMethods.WsCaption) == NativeMethods.WsCaption);
+    }
+}
+
+/// <summary>列出带任务栏的显示器，供设置页选择任务栏挂件所在的屏幕。</summary>
+public static class TaskbarMonitors
+{
+    public static IReadOnlyList<TaskbarMonitor> GetAvailable()
+    {
+        try
+        {
+            return TaskbarHostFinder.GetTaskbars()
+                .Select(taskbar => taskbar.Monitor)
+                .OfType<TaskbarHostFinder.MonitorDetails>()
+                .Where(monitor => !string.IsNullOrEmpty(monitor.DeviceName))
+                .DistinctBy(monitor => monitor.DeviceName, StringComparer.OrdinalIgnoreCase)
+                .Select(monitor => new TaskbarMonitor(
+                    monitor.DeviceName, monitor.IsPrimary, monitor.Bounds.Width, monitor.Bounds.Height))
+                .OrderByDescending(monitor => monitor.IsPrimary)
+                .ThenBy(monitor => monitor.DisplayNumber ?? int.MaxValue)
+                .ToArray();
+        }
+        catch (Exception)
+        {
+            return [];
+        }
     }
 }

@@ -32,6 +32,12 @@ public sealed class AppSettings
     public bool ShowLyricsInTaskbar { get; set; } = true;
 
     /// <summary>
+    /// Device name (\\.\DISPLAYn) of the monitor whose taskbar hosts the widget; null uses the
+    /// primary taskbar, which is also the fallback while that monitor has no taskbar.
+    /// </summary>
+    public string? TaskbarMonitor { get; set; }
+
+    /// <summary>
     /// Experimental: mirror the taskbar widget when the Windows taskbar aligns its icons to the
     /// left, so the lyrics sit right-aligned to the left of the artwork, which moves right.
     /// </summary>
