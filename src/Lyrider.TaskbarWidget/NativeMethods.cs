@@ -187,13 +187,18 @@ internal struct NativeRect
     internal readonly PixelRect ToPixelRect() => new(Left, Top, Right, Bottom);
 }
 
-[StructLayout(LayoutKind.Sequential)]
+// MONITORINFOEXW：多出的 DeviceName 是 \\.\DISPLAYn 形式的显示器设备名。
+[StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
 internal struct NativeMonitorInfo
 {
+    internal const uint PrimaryFlag = 1;
+
     internal int Size;
     internal NativeRect Monitor;
     internal NativeRect WorkArea;
     internal uint Flags;
+    [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)]
+    internal string DeviceName;
 }
 
 [StructLayout(LayoutKind.Sequential)]

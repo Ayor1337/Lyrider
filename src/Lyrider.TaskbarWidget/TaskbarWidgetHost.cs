@@ -23,6 +23,7 @@ public sealed class TaskbarWidgetHost : IDisposable
     private bool _rightAlignedLyrics;
     private bool _independentLyricScrolling;
     private bool _fullscreenHandoff;
+    private string? _preferredMonitor;
 
     public event Action<TaskbarPlaybackCommand>? CommandRequested;
 
@@ -156,6 +157,16 @@ public sealed class TaskbarWidgetHost : IDisposable
         _dispatcher?.BeginInvoke(() => _window?.SetFullscreenHandoff(value));
     }
 
+    public void SetPreferredMonitor(string? deviceName)
+    {
+        lock (_gate)
+        {
+            _preferredMonitor = deviceName;
+        }
+
+        _dispatcher?.BeginInvoke(() => _window?.SetPreferredMonitor(deviceName));
+    }
+
     public void PrepareArtwork(string? url)
     {
         lock (_gate)
@@ -278,6 +289,7 @@ public sealed class TaskbarWidgetHost : IDisposable
                 _window.SetRightAlignedLyrics(GetRightAlignedLyrics());
                 _window.SetIndependentLyricScrolling(GetIndependentLyricScrolling());
                 _window.SetFullscreenHandoff(GetFullscreenHandoff());
+                _window.SetPreferredMonitor(GetPreferredMonitor());
                 _window.CommandRequested += Window_CommandRequested;
                 _window.Closed += Window_Closed;
                 _window.Show();
@@ -364,6 +376,14 @@ public sealed class TaskbarWidgetHost : IDisposable
         lock (_gate)
         {
             return _fullscreenHandoff;
+        }
+    }
+
+    private string? GetPreferredMonitor()
+    {
+        lock (_gate)
+        {
+            return _preferredMonitor;
         }
     }
 

@@ -55,6 +55,7 @@ public partial class TaskbarWidgetWindow : Window
     private bool _isRightAligned;
     private bool _scrollLinesIndependently;
     private bool _fullscreenHandoff;
+    private string? _preferredMonitor;
     private string _primaryText = string.Empty;
     private string _secondaryText = string.Empty;
     private int _lyricTransitionGeneration;
@@ -136,6 +137,12 @@ public partial class TaskbarWidgetWindow : Window
     /// primary one, and back once the primary monitor is free. Applies on the next host refresh.
     /// </summary>
     public void SetFullscreenHandoff(bool value) => _fullscreenHandoff = value;
+
+    /// <summary>
+    /// Picks the monitor whose taskbar hosts the widget by device name; null or a monitor without a
+    /// taskbar falls back to the primary one. Applies on the next host refresh.
+    /// </summary>
+    public void SetPreferredMonitor(string? deviceName) => _preferredMonitor = deviceName;
 
     public void SetPlaybackState(TaskbarPlaybackState state)
     {
@@ -625,7 +632,7 @@ public partial class TaskbarWidgetWindow : Window
 
     private HostContext? GetHostContext()
     {
-        var handle = TaskbarHostFinder.Find(_fullscreenHandoff, _hostContext?.Handle ?? nint.Zero);
+        var handle = TaskbarHostFinder.Find(_preferredMonitor, _fullscreenHandoff, _hostContext?.Handle ?? nint.Zero);
         if (handle == nint.Zero || !NativeMethods.GetWindowRect(handle, out var nativeRect))
         {
             return null;
