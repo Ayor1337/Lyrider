@@ -9,12 +9,17 @@ namespace Lyrider.Services;
 /// </summary>
 internal static class LyricPresentation
 {
+    // 带冒号的署名由 IsKeyValueCredit 按格式识别；这里只用于没有冒号的写法，如 "作曲 某人"。
     private static readonly string[] LeadingCreditLabels =
     [
         "歌名", "歌手", "演唱", "主唱", "作词", "作詞", "填词", "填詞", "作曲", "编曲", "編曲", "制作人", "製作人",
-        "制作", "製作", "混音", "录音", "錄音", "母带", "母帶", "词", "詞", "曲",
+        "制作", "製作", "混音", "录音", "錄音", "母带", "母帶", "词曲", "詞曲",
         "title", "artist", "singer", "vocals", "lyrics", "lyricist", "composer", "arranger", "producer"
     ];
+
+    private const int MaxWideCreditKeyLength = 8;
+    private const int MaxNarrowCreditKeyLength = 24;
+    private const int MaxNarrowCreditKeyWords = 4;
 
     private static readonly HashSet<string> InstrumentalMarkers = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -60,7 +65,7 @@ internal static class LyricPresentation
         IReadOnlyList<LyricLineInfo> lines,
         string? title,
         string? artist,
-        bool skipLeadingCredits = true)
+        bool skipLeadingCredits = false)
     {
         for (var index = 0; index < lines.Count; index++)
         {
@@ -78,7 +83,7 @@ internal static class LyricPresentation
         int activeIndex,
         string? title,
         string? artist,
-        bool skipLeadingCredits = true)
+        bool skipLeadingCredits = false)
     {
         var firstIndex = FindFirstTaskbarLyricIndex(lines, title, artist, skipLeadingCredits);
         if (activeIndex < firstIndex || activeIndex >= lines.Count)
@@ -237,26 +242,17 @@ internal static class LyricPresentation
         }
 
         if (EqualsTrackMetadata(trimmed, title) ||
-            EqualsTrackMetadata(trimmed, artist))
+            EqualsTrackMetadata(trimmed, artist) ||
+            IsTrackMetadataPair(trimmed, title, artist) ||
+            IsKeyValueCredit(trimmed))
         {
             return true;
         }
 
         foreach (var label in LeadingCreditLabels)
         {
-            if (!trimmed.StartsWith(label, StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
-            if (label.Length == 1)
-            {
-                if (trimmed.Length > 1 && trimmed[1] is ':' or '：')
-                {
-                    return true;
-                }
-            }
-            else if (trimmed.Length == label.Length || IsCreditSeparator(trimmed[label.Length]))
+            if (trimmed.StartsWith(label, StringComparison.OrdinalIgnoreCase) &&
+                (trimmed.Length == label.Length || IsCreditSeparator(trimmed[label.Length])))
             {
                 return true;
             }
@@ -265,9 +261,63 @@ internal static class LyricPresentation
         return false;
     }
 
+    // "职位 : 名字" 这类署名：冒号前是一个很短、不像句子的名称，冒号后有内容。
+    private static bool IsKeyValueCredit(string text)
+    {
+        var colon = text.IndexOfAny([':', '：']);
+        if (colon <= 0 || string.IsNullOrWhiteSpace(text[(colon + 1)..]))
+        {
+            return false;
+        }
+
+        var key = text[..colon].Trim();
+        if (!key.Any(char.IsLetter) ||
+            key.Any(character => character is ',' or '，' or '.' or '。' or '!' or '！' or '?' or '？' or '…' or '、'))
+        {
+            return false;
+        }
+
+        var compactLength = key.Count(character => !char.IsWhiteSpace(character));
+        // 含中日文等宽字符的名称按字数限制；纯西文名称按单词数和长度限制。
+        return key.Any(character => character >= '⺀')
+            ? compactLength <= MaxWideCreditKeyLength
+            : compactLength <= MaxNarrowCreditKeyLength &&
+              key.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length <= MaxNarrowCreditKeyWords;
+    }
+
     private static bool EqualsTrackMetadata(string text, string? metadata) =>
         !string.IsNullOrWhiteSpace(metadata) &&
         string.Equals(text, metadata.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    // "歌名 - 歌手" 或 "歌手 - 歌名"；逐个分隔符尝试，兼容曲名或歌手名本身带连字符的情况。
+    private static bool IsTrackMetadataPair(string text, string? title, string? artist)
+    {
+        if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(artist))
+        {
+            return false;
+        }
+
+        for (var index = 0; index < text.Length; index++)
+        {
+            if (!IsPairSeparator(text[index]))
+            {
+                continue;
+            }
+
+            var left = text[..index].Trim();
+            var right = text[(index + 1)..].Trim();
+            if ((EqualsTrackMetadata(left, title) && EqualsTrackMetadata(right, artist)) ||
+                (EqualsTrackMetadata(left, artist) && EqualsTrackMetadata(right, title)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsPairSeparator(char character) =>
+        character is '-' or '–' or '—' or '－' or '/' or '／' or '|' or '｜' or '·' or '・';
 
     private static bool IsTaskbarGap(string text) =>
         string.IsNullOrWhiteSpace(text) || IsInstrumentalMarker(text) || IsDecorationOnly(text);
@@ -280,7 +330,7 @@ internal static class LyricPresentation
     }
 
     private static bool IsCreditSeparator(char character) =>
-        char.IsWhiteSpace(character) || character is ':' or '：' or '-' or '—' or '–' or '·' or '/' or '|';
+        char.IsWhiteSpace(character) || character is ':' or '：' || IsPairSeparator(character);
 
     private static bool IsDecorationOnly(string text)
     {
