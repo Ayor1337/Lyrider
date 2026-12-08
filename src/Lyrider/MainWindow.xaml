@@ -1440,58 +1440,34 @@
                                 <TextBlock x:Uid="DesktopLineLabel" Text="显示行数"/>
                                 <RadioButtons x:Name="DesktopLyricsLineRadioButtons" x:Uid="DesktopLineGroup" AutomationProperties.Name="显示行数" MaxColumns="2" SelectionChanged="DesktopLyricsSettingChanged">
                                     <RadioButton Tag="Single">
-                                        <StackPanel Spacing="6">
-                                            <TextBlock Text="━━━━" FontFamily="Consolas" FontSize="18" Opacity="0.65"/>
-                                            <TextBlock x:Uid="DesktopSingle" Text="单行"/>
-                                        </StackPanel>
+                                        <TextBlock x:Uid="DesktopSingle" Text="单行"/>
                                     </RadioButton>
                                     <RadioButton Tag="Double">
-                                        <StackPanel Spacing="6">
-                                            <TextBlock Text="━━━━&#10;━━━━" FontFamily="Consolas" FontSize="18" Opacity="0.65"/>
-                                            <TextBlock x:Uid="DesktopDouble" Text="双行"/>
-                                        </StackPanel>
+                                        <TextBlock x:Uid="DesktopDouble" Text="双行"/>
                                     </RadioButton>
                                 </RadioButtons>
                                 <TextBlock x:Uid="DesktopDirectionLabel" Text="文字方向"/>
                                 <RadioButtons x:Name="DesktopLyricsDirectionRadioButtons" x:Uid="DesktopDirectionGroup" AutomationProperties.Name="文字方向" MaxColumns="2" SelectionChanged="DesktopLyricsSettingChanged">
                                     <RadioButton Tag="Horizontal">
-                                        <StackPanel Spacing="6">
-                                            <TextBlock Text="AB 123 ━" FontFamily="Consolas" FontSize="18" Opacity="0.65"/>
-                                            <TextBlock x:Uid="DesktopHorizontal" Text="横排"/>
-                                        </StackPanel>
+                                        <TextBlock x:Uid="DesktopHorizontal" Text="横排"/>
                                     </RadioButton>
                                     <RadioButton Tag="Vertical">
-                                        <StackPanel Spacing="6">
-                                            <TextBlock Text="文&#10;字" FontFamily="Consolas" FontSize="18" Opacity="0.65"/>
-                                            <TextBlock x:Uid="DesktopVertical" Text="竖排"/>
-                                        </StackPanel>
+                                        <TextBlock x:Uid="DesktopVertical" Text="竖排"/>
                                     </RadioButton>
                                 </RadioButtons>
                                 <TextBlock x:Uid="DesktopAlignmentLabel" Text="对齐方式"/>
                                 <RadioButtons x:Name="DesktopLyricsAlignmentRadioButtons" x:Uid="DesktopAlignmentGroup" AutomationProperties.Name="对齐方式" MaxColumns="4" SelectionChanged="DesktopLyricsSettingChanged">
                                     <RadioButton Tag="Center">
-                                        <StackPanel Spacing="6">
-                                            <TextBlock Text=" ━━━ &#10; ━━━ " FontFamily="Consolas" FontSize="18" Opacity="0.65"/>
-                                            <TextBlock x:Uid="DesktopCenter" Text="居中"/>
-                                        </StackPanel>
+                                        <TextBlock x:Uid="DesktopCenter" Text="居中"/>
                                     </RadioButton>
                                     <RadioButton Tag="Split">
-                                        <StackPanel Spacing="6">
-                                            <TextBlock Text="━━━  &#10;  ━━━" FontFamily="Consolas" FontSize="18" Opacity="0.65"/>
-                                            <TextBlock x:Uid="DesktopSplit" Text="左右分离"/>
-                                        </StackPanel>
+                                        <TextBlock x:Uid="DesktopSplit" Text="左右分离"/>
                                     </RadioButton>
                                     <RadioButton Tag="Left">
-                                        <StackPanel Spacing="6">
-                                            <TextBlock Text="━━━  &#10;━━━  " FontFamily="Consolas" FontSize="18" Opacity="0.65"/>
-                                            <TextBlock x:Uid="DesktopLeft" Text="左对齐"/>
-                                        </StackPanel>
+                                        <TextBlock x:Uid="DesktopLeft" Text="左对齐"/>
                                     </RadioButton>
                                     <RadioButton Tag="Right">
-                                        <StackPanel Spacing="6">
-                                            <TextBlock Text="  ━━━&#10;  ━━━" FontFamily="Consolas" FontSize="18" Opacity="0.65"/>
-                                            <TextBlock x:Uid="DesktopRight" Text="右对齐"/>
-                                        </StackPanel>
+                                        <TextBlock x:Uid="DesktopRight" Text="右对齐"/>
                                     </RadioButton>
                                 </RadioButtons>
                                 <TextBlock x:Uid="DesktopLayoutHint" Text="翻译随文字方向排在下方或侧边；翻译模式或单行时，“左右分离”按居中显示" TextWrapping="Wrap" Opacity="0.65"/>
