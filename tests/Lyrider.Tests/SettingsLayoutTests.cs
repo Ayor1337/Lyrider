@@ -146,7 +146,7 @@ public sealed class SettingsLayoutTests
             "Fixtures",
             "MainWindow.xaml"));
 
-        foreach (var toggleName in new[] { "TaskbarLyricsAlignmentToggle", "TaskbarLyricsScrollingToggle", "ExitWithCiderToggle", "LeadingLyricCreditsToggle" })
+        foreach (var toggleName in new[] { "TaskbarLyricsAlignmentToggle", "TaskbarLyricsScrollingToggle", "TaskbarFullscreenHandoffToggle", "ExitWithCiderToggle", "LeadingLyricCreditsToggle" })
         {
             Assert.AreEqual("ToggleSwitch", FindNamedElement(document, toggleName)?.Name.LocalName);
         }
@@ -156,6 +156,8 @@ public sealed class SettingsLayoutTests
         Assert.AreEqual("Border", card!.Name.LocalName);
         var scrollingCard = FindNamedElement(document, "TaskbarLyricsScrollingSettingsRow")?.Parent;
         Assert.IsNotNull(scrollingCard);
+        var fullscreenHandoffCard = FindNamedElement(document, "TaskbarFullscreenHandoffSettingsRow")?.Parent;
+        Assert.IsNotNull(fullscreenHandoffCard);
         var exitWithCiderCard = FindNamedElement(document, "ExitWithCiderSettingsRow")?.Parent;
         Assert.IsNotNull(exitWithCiderCard);
         var leadingCreditsCard = FindNamedElement(document, "LeadingLyricCreditsSettingsRow")?.Parent;
@@ -164,7 +166,7 @@ public sealed class SettingsLayoutTests
         // The experimental cards form a section of their own instead of sharing the "歌词与播放" cards.
         var cards = card.Parent;
         Assert.IsNotNull(cards);
-        CollectionAssert.AreEqual(new[] { card, scrollingCard, exitWithCiderCard, leadingCreditsCard }, cards!.Elements().ToArray());
+        CollectionAssert.AreEqual(new[] { card, scrollingCard, fullscreenHandoffCard, exitWithCiderCard, leadingCreditsCard }, cards!.Elements().ToArray());
         var section = cards.Parent;
         Assert.IsNotNull(section);
         var heading = section!.Elements().First();
@@ -187,19 +189,19 @@ public sealed class SettingsLayoutTests
         var document = XDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "MainWindow.xaml"));
         var section = FindNamedElement(document, "DesktopLyricsSettingsSection");
         Assert.IsNotNull(section);
-        foreach (var name in new[] { "DesktopLyricsEnabledToggle", "DesktopLyricsLockedToggle", "DesktopLyricsLineRadioButtons",
-            "DesktopLyricsTranslationToggle", "DesktopLyricsDirectionRadioButtons", "DesktopLyricsAlignmentRadioButtons",
-            "DesktopLyricsPresetRadioButtons", "DesktopLyricsKaraokeToggle", "DesktopLyricsHighlightColorPicker",
+        foreach (var name in new[] { "DesktopLyricsEnabledToggle", "DesktopLyricsLockedToggle", "DesktopLyricsLineComboBox",
+            "DesktopLyricsTranslationToggle", "DesktopLyricsDirectionComboBox", "DesktopLyricsAlignmentComboBox",
+            "DesktopLyricsPresetGridView", "DesktopLyricsKaraokeToggle", "DesktopLyricsHighlightColorPicker",
             "DesktopLyricsFontSlider", "DesktopLyricsFontNumberBox", "DesktopLyricsFontWeightComboBox",
             "DesktopLyricsStrokeSlider", "DesktopLyricsStrokeColorPicker", "DesktopLyricsColorPicker",
             "DesktopLyricsBackgroundSlider", "DesktopLyricsPauseToggle", "DesktopLyricsResetButton", "DesktopLyricsPreviewImage" })
             Assert.IsTrue(FindNamedElement(document, name)!.Ancestors().Contains(section));
         CollectionAssert.AreEqual(new[] { "Center", "Split", "Left", "Right" },
-            FindNamedElement(document, "DesktopLyricsAlignmentRadioButtons")!.Elements().Select(element => element.Attribute("Tag")?.Value).ToArray());
+            FindNamedElement(document, "DesktopLyricsAlignmentComboBox")!.Elements().Select(element => element.Attribute("Tag")?.Value).ToArray());
         CollectionAssert.AreEqual(new[] { "Horizontal", "Vertical" },
-            FindNamedElement(document, "DesktopLyricsDirectionRadioButtons")!.Elements().Select(element => element.Attribute("Tag")?.Value).ToArray());
-        CollectionAssert.AreEqual(new[] { "Blue", "Gold", "Purple", "Mint", "Custom" },
-            FindNamedElement(document, "DesktopLyricsPresetRadioButtons")!.Elements().Select(element => element.Attribute("Tag")?.Value).ToArray());
+            FindNamedElement(document, "DesktopLyricsDirectionComboBox")!.Elements().Select(element => element.Attribute("Tag")?.Value).ToArray());
+        CollectionAssert.AreEqual(new[] { "Blue", "Gold", "Purple", "Mint" },
+            FindNamedElement(document, "DesktopLyricsPresetGridView")!.Elements().Select(element => element.Attribute("Tag")?.Value).ToArray());
         Assert.AreEqual("16", FindNamedElement(document, "DesktopLyricsFontSlider")!.Attribute("Minimum")?.Value);
         Assert.AreEqual("72", FindNamedElement(document, "DesktopLyricsFontSlider")!.Attribute("Maximum")?.Value);
         Assert.AreEqual("0", FindNamedElement(document, "DesktopLyricsStrokeSlider")!.Attribute("Minimum")?.Value);

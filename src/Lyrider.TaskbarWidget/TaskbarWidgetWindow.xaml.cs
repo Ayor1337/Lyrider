@@ -25,7 +25,6 @@ public partial class TaskbarWidgetWindow : Window
     private const double LyricTransitionOffset = 12;
     private static readonly TimeSpan LyricTransitionDuration = TimeSpan.FromMilliseconds(220);
     private static readonly TimeSpan FadeOutDuration = TimeSpan.FromMilliseconds(260);
-    private const string TaskbarClassName = "Shell_TrayWnd";
     private const string TaskbarAlignmentRegistryPath =
         @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced";
     private const int WmGetObject = 0x003D;
@@ -55,6 +54,7 @@ public partial class TaskbarWidgetWindow : Window
     private bool _rightAlignedLyricsEnabled;
     private bool _isRightAligned;
     private bool _scrollLinesIndependently;
+    private bool _fullscreenHandoff;
     private string _primaryText = string.Empty;
     private string _secondaryText = string.Empty;
     private int _lyricTransitionGeneration;
@@ -130,6 +130,12 @@ public partial class TaskbarWidgetWindow : Window
         PrepareMarquee();
         Dispatcher.BeginInvoke(new Action(StartMarquee));
     }
+
+    /// <summary>
+    /// Moves the widget to another monitor's taskbar while a fullscreen program covers the
+    /// primary one, and back once the primary monitor is free. Applies on the next host refresh.
+    /// </summary>
+    public void SetFullscreenHandoff(bool value) => _fullscreenHandoff = value;
 
     public void SetPlaybackState(TaskbarPlaybackState state)
     {
@@ -213,7 +219,9 @@ public partial class TaskbarWidgetWindow : Window
 
             var taskbarHandle = host.Handle;
             var taskbarRect = host.Rect;
-            var automationBounds = await GetAutomationBoundsAsync(taskbarHandle, cancellationToken);
+            var nativeTray = GetSystemTrayBounds(taskbarHandle);
+            var automationBounds = await GetAutomationBoundsAsync(
+                taskbarHandle, nativeTray is null, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             if (GetHostContext() != host)
             {
@@ -235,7 +243,6 @@ public partial class TaskbarWidgetWindow : Window
             var widgets = IsInsideFrame(automationBounds.Widgets, frame)
                 ? automationBounds.Widgets
                 : null;
-            var nativeTray = GetSystemTrayBounds(taskbarHandle);
             var systemTray = IsInsideFrame(nativeTray, taskbarRect)
                 ? nativeTray
                 : IsInsideFrame(automationBounds.SystemTray, taskbarRect)
@@ -503,7 +510,7 @@ public partial class TaskbarWidgetWindow : Window
     }
 
     private async Task<AutomationBounds> GetAutomationBoundsAsync(
-        nint taskbarHandle, CancellationToken cancellationToken)
+        nint taskbarHandle, bool findTrayIcons, CancellationToken cancellationToken)
     {
         if (_automationQuery is { IsCompleted: false })
         {
@@ -511,7 +518,7 @@ public partial class TaskbarWidgetWindow : Window
             return default;
         }
 
-        _automationQuery = Task.Run(() => QueryAutomationBounds(taskbarHandle));
+        _automationQuery = Task.Run(() => QueryAutomationBounds(taskbarHandle, findTrayIcons));
         try
         {
             return await _automationQuery.WaitAsync(TimeSpan.FromMilliseconds(700), cancellationToken);
@@ -531,14 +538,51 @@ public partial class TaskbarWidgetWindow : Window
         }
     }
 
-    private static AutomationBounds QueryAutomationBounds(nint taskbarHandle)
+    private static AutomationBounds QueryAutomationBounds(nint taskbarHandle, bool findTrayIcons)
     {
         var root = AutomationElement.FromHandle(taskbarHandle);
+        var frame = FindAutomationRect(root, "TaskbarFrame");
+        var systemTray = FindAutomationRect(root, "SystemTrayFrame");
+        if (systemTray is null && findTrayIcons && frame is PixelRect taskbarFrame)
+        {
+            systemTray = FindTrayIconsRect(root, taskbarFrame);
+        }
         return new AutomationBounds(
             true,
-            FindAutomationRect(root, "TaskbarFrame"),
+            frame,
             FindAutomationRect(root, "WidgetsButton"),
-            FindAutomationRect(root, "SystemTrayFrame"));
+            systemTray);
+    }
+
+    /// <summary>
+    /// Secondary taskbars have no TrayNotifyWnd or SystemTrayFrame; their clock and notification
+    /// buttons are bare SystemTrayIcon elements on the right.
+    /// </summary>
+    private static PixelRect? FindTrayIconsRect(AutomationElement root, PixelRect frame)
+    {
+        PixelRect? union = null;
+        foreach (AutomationElement element in root.FindAll(
+            TreeScope.Descendants,
+            new PropertyCondition(AutomationElement.AutomationIdProperty, "SystemTrayIcon")))
+        {
+            var bounds = element.Current.BoundingRectangle;
+            if (bounds.IsEmpty || bounds.Left + bounds.Width / 2 < frame.CenterX)
+            {
+                continue;
+            }
+
+            var rect = new PixelRect(
+                (int)Math.Round(bounds.Left),
+                (int)Math.Round(bounds.Top),
+                (int)Math.Round(bounds.Right),
+                (int)Math.Round(bounds.Bottom));
+            union = union is PixelRect current
+                ? new PixelRect(
+                    Math.Min(current.Left, rect.Left), Math.Min(current.Top, rect.Top),
+                    Math.Max(current.Right, rect.Right), Math.Max(current.Bottom, rect.Bottom))
+                : rect;
+        }
+        return union;
     }
 
     private static PixelRect? FindAutomationRect(AutomationElement root, string automationId)
@@ -579,9 +623,9 @@ public partial class TaskbarWidgetWindow : Window
             : null;
     }
 
-    private static HostContext? GetHostContext()
+    private HostContext? GetHostContext()
     {
-        var handle = NativeMethods.FindWindow(TaskbarClassName, null);
+        var handle = TaskbarHostFinder.Find(_fullscreenHandoff, _hostContext?.Handle ?? nint.Zero);
         if (handle == nint.Zero || !NativeMethods.GetWindowRect(handle, out var nativeRect))
         {
             return null;

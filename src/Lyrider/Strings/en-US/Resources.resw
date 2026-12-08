@@ -115,6 +115,8 @@
   <data name="Main_116.Content" xml:space="preserve"><value>Clear</value></data>
   <data name="Main_117.Text" xml:space="preserve"><value>Skip leading lyric credits</value></data>
   <data name="Main_118.Text" xml:space="preserve"><value>Taskbar and desktop lyrics skip opening lines such as title, artist, lyricist and composer</value></data>
+  <data name="Main_124.Text" xml:space="preserve"><value>Move taskbar widget off fullscreen screens</value></data>
+  <data name="Main_125.Text" xml:space="preserve"><value>When an exclusive or borderless fullscreen program covers the primary screen, move the taskbar widget to another screen's taskbar, and back once fullscreen ends</value></data>
   <data name="Main_121.AutomationProperties.Name" xml:space="preserve"><value>More options</value></data>
   <data name="Main_121.ToolTipService.ToolTip" xml:space="preserve"><value>More options</value></data>
   <data name="Main_122.Text" xml:space="preserve"><value>Play this song</value></data>
@@ -124,42 +126,53 @@
   <data name="DesktopSceneTranslation.Content" xml:space="preserve"><value>With translation</value></data>
   <data name="DesktopPreviewImage.AutomationProperties.Name" xml:space="preserve"><value>Desktop lyrics preview</value></data>
   <data name="DesktopPreviewHint.Text" xml:space="preserve"><value>Changes preview here instantly and apply to the desktop when saved</value></data>
-  <data name="DesktopEnableTitle.Text" xml:space="preserve"><value>Display</value></data>
-  <data name="DesktopEnable.Header" xml:space="preserve"><value>Enable desktop lyrics</value></data>
-  <data name="DesktopLock.Header" xml:space="preserve"><value>Lock position and pass clicks through</value></data>
-  <data name="DesktopPause.Header" xml:space="preserve"><value>Hide when paused</value></data>
-  <data name="DesktopTranslationTitle.Text" xml:space="preserve"><value>Translation</value></data>
-  <data name="DesktopTranslation.Header" xml:space="preserve"><value>Show translations for non-Chinese songs</value></data>
+  <data name="DesktopEnable.AutomationProperties.Name" xml:space="preserve"><value>Enable desktop lyrics</value></data>
+  <data name="DesktopEnableLabel.Text" xml:space="preserve"><value>Enable desktop lyrics</value></data>
+  <data name="DesktopEnableDescription.Text" xml:space="preserve"><value>Show the current lyrics on the desktop</value></data>
+  <data name="DesktopLock.AutomationProperties.Name" xml:space="preserve"><value>Lock position and pass clicks through</value></data>
+  <data name="DesktopLockLabel.Text" xml:space="preserve"><value>Lock position and pass clicks through</value></data>
+  <data name="DesktopPause.AutomationProperties.Name" xml:space="preserve"><value>Hide when paused</value></data>
+  <data name="DesktopPauseLabel.Text" xml:space="preserve"><value>Hide when paused</value></data>
+  <data name="DesktopTranslation.AutomationProperties.Name" xml:space="preserve"><value>Show translations for non-Chinese songs</value></data>
+  <data name="DesktopTranslationLabel.Text" xml:space="preserve"><value>Show translations for non-Chinese songs</value></data>
   <data name="DesktopTranslationHint.Text" xml:space="preserve"><value>With a translation, show the current line and its translation in the sung color; otherwise use the selected layout</value></data>
   <data name="DesktopLayoutTitle.Text" xml:space="preserve"><value>Layout</value></data>
   <data name="DesktopLineLabel.Text" xml:space="preserve"><value>Lyric lines</value></data>
-  <data name="DesktopSingle.Text" xml:space="preserve"><value>Single line</value></data>
-  <data name="DesktopDouble.Text" xml:space="preserve"><value>Two lines</value></data>
+  <data name="DesktopSingle.Content" xml:space="preserve"><value>Single line</value></data>
+  <data name="DesktopDouble.Content" xml:space="preserve"><value>Two lines</value></data>
   <data name="DesktopDirectionLabel.Text" xml:space="preserve"><value>Text direction</value></data>
-  <data name="DesktopHorizontal.Text" xml:space="preserve"><value>Horizontal</value></data>
-  <data name="DesktopVertical.Text" xml:space="preserve"><value>Vertical</value></data>
+  <data name="DesktopHorizontal.Content" xml:space="preserve"><value>Horizontal</value></data>
+  <data name="DesktopVertical.Content" xml:space="preserve"><value>Vertical</value></data>
   <data name="DesktopAlignmentLabel.Text" xml:space="preserve"><value>Alignment</value></data>
-  <data name="DesktopCenter.Text" xml:space="preserve"><value>Center</value></data>
-  <data name="DesktopSplit.Text" xml:space="preserve"><value>Split</value></data>
-  <data name="DesktopLeft.Text" xml:space="preserve"><value>Left</value></data>
-  <data name="DesktopRight.Text" xml:space="preserve"><value>Right</value></data>
+  <data name="DesktopCenter.Content" xml:space="preserve"><value>Center</value></data>
+  <data name="DesktopSplit.Content" xml:space="preserve"><value>Split</value></data>
+  <data name="DesktopLeft.Content" xml:space="preserve"><value>Left</value></data>
+  <data name="DesktopRight.Content" xml:space="preserve"><value>Right</value></data>
   <data name="DesktopLayoutHint.Text" xml:space="preserve"><value>Translations follow the text direction. Split alignment is centered for translations and single lines</value></data>
   <data name="DesktopSizeHint.Text" xml:space="preserve"><value>Drag lyrics or their edges on the desktop to move or resize them. Reset position takes effect immediately.</value></data>
+  <data name="DesktopPositionLabel.Text" xml:space="preserve"><value>Position and size</value></data>
   <data name="DesktopBlue.Text" xml:space="preserve"><value>Blue</value></data>
   <data name="DesktopGold.Text" xml:space="preserve"><value>Gold</value></data>
   <data name="DesktopPurple.Text" xml:space="preserve"><value>Purple</value></data>
   <data name="DesktopMint.Text" xml:space="preserve"><value>Mint</value></data>
-  <data name="DesktopCustom.Text" xml:space="preserve"><value>Custom</value></data>
   <data name="DesktopColorTitle.Text" xml:space="preserve"><value>Colors</value></data>
-  <data name="DesktopPlayedColor.Text" xml:space="preserve"><value>Sung</value></data>
+  <data name="DesktopColorDescription.Text" xml:space="preserve"><value>Pick a preset, or set the sung and unsung colors separately</value></data>
+  <data name="DesktopPresetLabel.Text" xml:space="preserve"><value>Presets</value></data>
+  <data name="DesktopBlueSwatch.AutomationProperties.Name" xml:space="preserve"><value>Blue</value></data>
+  <data name="DesktopGoldSwatch.AutomationProperties.Name" xml:space="preserve"><value>Gold</value></data>
+  <data name="DesktopPurpleSwatch.AutomationProperties.Name" xml:space="preserve"><value>Purple</value></data>
+  <data name="DesktopMintSwatch.AutomationProperties.Name" xml:space="preserve"><value>Mint</value></data>
+  <data name="DesktopPlayedColor.Text" xml:space="preserve"><value>Sung color</value></data>
   <data name="DesktopPlayedColorAction.AutomationProperties.Name" xml:space="preserve"><value>Sung</value></data>
-  <data name="DesktopUnplayedColor.Text" xml:space="preserve"><value>Unsung</value></data>
+  <data name="DesktopUnplayedColor.Text" xml:space="preserve"><value>Unsung color</value></data>
   <data name="DesktopUnplayedColorAction.AutomationProperties.Name" xml:space="preserve"><value>Unsung</value></data>
-  <data name="DesktopKaraoke.Header" xml:space="preserve"><value>Word-by-word display</value></data>
+  <data name="DesktopKaraoke.AutomationProperties.Name" xml:space="preserve"><value>Word-by-word display</value></data>
+  <data name="DesktopKaraokeLabel.Text" xml:space="preserve"><value>Word-by-word display</value></data>
   <data name="DesktopKaraokeHint.Text" xml:space="preserve"><value>Lines without word timing highlight all at once</value></data>
   <data name="DesktopBackgroundLabel.Text" xml:space="preserve"><value>Background opacity</value></data>
   <data name="DesktopBackgroundSlider.AutomationProperties.Name" xml:space="preserve"><value>Background opacity</value></data>
   <data name="DesktopTypographyTitle.Text" xml:space="preserve"><value>Typography</value></data>
+  <data name="DesktopTypographyDescription.Text" xml:space="preserve"><value>Size, weight, font, and outline</value></data>
   <data name="DesktopFontLabel.Text" xml:space="preserve"><value>Font size</value></data>
   <data name="DesktopFontSlider.AutomationProperties.Name" xml:space="preserve"><value>Font size</value></data>
   <data name="DesktopFontNumber.AutomationProperties.Name" xml:space="preserve"><value>Font size</value></data>

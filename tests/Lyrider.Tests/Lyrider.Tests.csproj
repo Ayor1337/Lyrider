@@ -43,6 +43,7 @@
     <Compile Include="..\..\src\Lyrider\Services\QueueCollectionSynchronizer.cs" Link="Production\QueueCollectionSynchronizer.cs" />
     <Compile Include="..\..\src\Lyrider\Services\RepeatPresentation.cs" Link="Production\RepeatPresentation.cs" />
     <Compile Include="..\..\src\Lyrider.TaskbarWidget\TaskbarContracts.cs" Link="Production\TaskbarContracts.cs" />
+    <Compile Include="..\..\src\Lyrider.TaskbarWidget\TaskbarHostSelection.cs" Link="Production\TaskbarHostSelection.cs" />
     <Compile Include="..\..\src\Lyrider.TaskbarWidget\TaskbarPlacement.cs" Link="Production\TaskbarPlacement.cs" />
     <Compile Include="..\..\src\Lyrider.TaskbarWidget\TaskbarPlacementAnimation.cs" Link="Production\TaskbarPlacementAnimation.cs" />
     <Compile Include="..\..\src\Lyrider.TaskbarWidget\TaskbarPresentation.cs" Link="Production\TaskbarPresentation.cs" />

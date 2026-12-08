@@ -345,7 +345,7 @@ public sealed partial class MainWindow : Window
             TaskbarLyricsToggle, SilentStartupToggle, MinimizeToTrayToggle, DesktopLyricsEnabledToggle,
             DesktopLyricsLockedToggle, DesktopLyricsPauseToggle, DesktopLyricsTranslationToggle,
             DesktopLyricsKaraokeToggle, TaskbarLyricsAlignmentToggle, TaskbarLyricsScrollingToggle,
-            ExitWithCiderToggle, LeadingLyricCreditsToggle })
+            TaskbarFullscreenHandoffToggle, ExitWithCiderToggle, LeadingLyricCreditsToggle })
         {
             toggle.OnContent = on;
             toggle.OffContent = off;
@@ -2546,6 +2546,7 @@ public sealed partial class MainWindow : Window
         _settings.ShowLyricsInTaskbar = TaskbarLyricsToggle.IsOn;
         _settings.RightAlignTaskbarLyrics = TaskbarLyricsAlignmentToggle.IsOn;
         _settings.ScrollTaskbarLyricsIndependently = TaskbarLyricsScrollingToggle.IsOn;
+        _settings.MoveTaskbarWidgetOffFullscreen = TaskbarFullscreenHandoffToggle.IsOn;
         _settings.ExitWithCider = ExitWithCiderToggle.IsOn;
         _settings.SkipLeadingLyricCredits = LeadingLyricCreditsToggle.IsOn;
         _settings.StartSilently = SilentStartupToggle.IsOn;
@@ -2679,6 +2680,7 @@ public sealed partial class MainWindow : Window
         TaskbarLyricsToggle.IsOn = _settings.ShowLyricsInTaskbar;
         TaskbarLyricsAlignmentToggle.IsOn = _settings.RightAlignTaskbarLyrics;
         TaskbarLyricsScrollingToggle.IsOn = _settings.ScrollTaskbarLyricsIndependently;
+        TaskbarFullscreenHandoffToggle.IsOn = _settings.MoveTaskbarWidgetOffFullscreen;
         ExitWithCiderToggle.IsOn = _settings.ExitWithCider;
         LeadingLyricCreditsToggle.IsOn = _settings.SkipLeadingLyricCredits;
         SilentStartupToggle.IsOn = _settings.StartSilently;
@@ -2822,6 +2824,7 @@ public sealed partial class MainWindow : Window
         UpdateResponsiveLayout();
         _taskbarWidgetHost.SetRightAlignedLyrics(_settings.RightAlignTaskbarLyrics);
         _taskbarWidgetHost.SetIndependentLyricScrolling(_settings.ScrollTaskbarLyricsIndependently);
+        _taskbarWidgetHost.SetFullscreenHandoff(_settings.MoveTaskbarWidgetOffFullscreen);
         ApplyExitWithCider();
         if (_settings.TaskbarWidgetEnabled && _taskbarWidgetHost.IsSupported)
         {

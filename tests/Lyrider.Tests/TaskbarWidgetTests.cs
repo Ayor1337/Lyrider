@@ -18,6 +18,7 @@ public sealed class TaskbarWidgetTests
         Assert.IsTrue(settings.ShowLyricsInTaskbar);
         Assert.IsFalse(settings.RightAlignTaskbarLyrics);
         Assert.IsFalse(settings.ScrollTaskbarLyricsIndependently);
+        Assert.IsFalse(settings.MoveTaskbarWidgetOffFullscreen);
         Assert.IsFalse(settings.ExitWithCider);
         Assert.IsFalse(settings.SkipLeadingLyricCredits);
         Assert.IsFalse(settings.MinimizeToTrayOnClose);
@@ -29,6 +30,7 @@ public sealed class TaskbarWidgetTests
         settings.ShowLyricsInTaskbar = false;
         settings.RightAlignTaskbarLyrics = true;
         settings.ScrollTaskbarLyricsIndependently = true;
+        settings.MoveTaskbarWidgetOffFullscreen = true;
         settings.ExitWithCider = true;
         settings.SkipLeadingLyricCredits = true;
         settings.MinimizeToTrayOnClose = true;
@@ -44,6 +46,7 @@ public sealed class TaskbarWidgetTests
         Assert.IsFalse(restored.ShowLyricsInTaskbar);
         Assert.IsTrue(restored.RightAlignTaskbarLyrics);
         Assert.IsTrue(restored.ScrollTaskbarLyricsIndependently);
+        Assert.IsTrue(restored.MoveTaskbarWidgetOffFullscreen);
         Assert.IsTrue(restored.ExitWithCider);
         Assert.IsTrue(restored.SkipLeadingLyricCredits);
         Assert.IsTrue(restored.MinimizeToTrayOnClose);
@@ -57,6 +60,7 @@ public sealed class TaskbarWidgetTests
         Assert.IsTrue(upgraded.ShowLyricsInTaskbar);
         Assert.IsFalse(upgraded.RightAlignTaskbarLyrics);
         Assert.IsFalse(upgraded.ScrollTaskbarLyricsIndependently);
+        Assert.IsFalse(upgraded.MoveTaskbarWidgetOffFullscreen);
         Assert.IsFalse(upgraded.ExitWithCider);
         Assert.IsFalse(upgraded.SkipLeadingLyricCredits);
         Assert.AreEqual("Auto", upgraded.LyricsSource);
