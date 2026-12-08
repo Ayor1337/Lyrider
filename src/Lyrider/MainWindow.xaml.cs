@@ -138,7 +138,6 @@ public sealed partial class MainWindow : Window
             UIElement.PointerCaptureLostEvent,
             new PointerEventHandler(PlaybackProgressSlider_PointerCaptureLost),
             true);
-        InitializeDesktopPreviewSticky();
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
         _artworkPresenter = new ArtworkPresenter(

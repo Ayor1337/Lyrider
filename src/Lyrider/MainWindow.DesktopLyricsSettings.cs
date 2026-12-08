@@ -1,15 +1,11 @@
 using Lyrider.Services;
 using Lyrider.TaskbarWidget;
 using Microsoft.UI;
-using Microsoft.UI.Composition;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
-using Microsoft.UI.Xaml.Hosting;
-using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
-using Windows.Foundation;
 using Windows.Storage.Streams;
 
 namespace Lyrider;
@@ -20,9 +16,6 @@ public sealed partial class MainWindow
     private bool _changingDesktopPreset;
     private long _desktopPreviewVersion;
     private Grid[]? _desktopSettingsRows;
-    private CompositionPropertySet? _desktopPreviewStickyProperties;
-    private double _desktopPreviewStickyThreshold = double.MaxValue;
-    private Point? _settingsPointerPosition;
 
     private static readonly (string Tag, string Played, string Unplayed)[] DesktopColorPresets =
     [
@@ -148,65 +141,6 @@ public sealed partial class MainWindow
         foreach (var child in children)
             foreach (var found in FindSettingsGroupRows(child))
                 yield return found;
-    }
-
-    private void InitializeDesktopPreviewSticky()
-    {
-        var visual = ElementCompositionPreview.GetElementVisual(DesktopLyricsPreviewSticky);
-        ElementCompositionPreview.SetIsTranslationEnabled(DesktopLyricsPreviewSticky, true);
-        _desktopPreviewStickyProperties = visual.Compositor.CreatePropertySet();
-        _desktopPreviewStickyProperties.InsertScalar("Threshold", 1e6f);
-        // 在合成线程上跟随滚动位置，避免 ViewChanged 回调滞后导致吸顶时抖动。
-        var sticky = visual.Compositor.CreateExpressionAnimation(
-            "Vector3(0, Max(0, -scroll.Translation.Y - sticky.Threshold), 0)");
-        sticky.SetReferenceParameter("scroll", ElementCompositionPreview.GetScrollViewerManipulationPropertySet(SettingsContentScrollViewer));
-        sticky.SetReferenceParameter("sticky", _desktopPreviewStickyProperties);
-        visual.StartAnimation("Translation", sticky);
-
-        SettingsContentScrollViewer.ViewChanged += (_, _) => UpdateDesktopPreviewStickyState();
-        DesktopLyricsSettingsSection.SizeChanged += (_, _) => UpdateDesktopPreviewStickyThreshold();
-        DesktopLyricsPreviewCard.SizeChanged += (_, _) => UpdateDesktopPreviewStickyThreshold();
-        // 吸顶后卡片不参与命中测试，指针事件落到下面的设置项再冒泡上来，所以要连已处理的事件一起监听。
-        SettingsContentScrollViewer.AddHandler(UIElement.PointerMovedEvent, new PointerEventHandler((_, e) =>
-        {
-            _settingsPointerPosition = e.GetCurrentPoint(SettingsContentScrollViewer).Position;
-            UpdateDesktopPreviewStickyState();
-        }), true);
-        SettingsContentScrollViewer.AddHandler(UIElement.PointerExitedEvent, new PointerEventHandler((_, _) =>
-        {
-            _settingsPointerPosition = null;
-            UpdateDesktopPreviewStickyState();
-        }), true);
-    }
-
-    private void UpdateDesktopPreviewStickyThreshold()
-    {
-        if (_desktopPreviewStickyProperties is null || DesktopLyricsSettingsSection.Visibility != Visibility.Visible) return;
-        var top = DesktopLyricsPreviewCard.TransformToVisual(SettingsSectionsPanel).TransformPoint(default).Y;
-        // 标题行照常滚走，从分隔线以下的预览图区域开始贴顶。
-        _desktopPreviewStickyThreshold = top + DesktopLyricsPreviewHeader.ActualHeight + 1;
-        _desktopPreviewStickyProperties.InsertScalar("Threshold", (float)_desktopPreviewStickyThreshold);
-        UpdateDesktopPreviewStickyState();
-    }
-
-    private void UpdateDesktopPreviewStickyState()
-    {
-        if (_desktopPreviewStickyProperties is null) return;
-        var stuck = DesktopLyricsSettingsSection.Visibility == Visibility.Visible
-            && SettingsContentScrollViewer.VerticalOffset > _desktopPreviewStickyThreshold;
-        // 吸顶时预览只用来看，鼠标操作交给被它盖住的设置项；悬浮时淡出以便看清下面的内容。
-        DesktopLyricsPreviewCard.IsHitTestVisible = !stuck;
-        DesktopLyricsPreviewStickyBackground.Opacity = stuck ? 1 : 0;
-        DesktopLyricsPreviewCard.Opacity = stuck && IsPointerOverStickyPreview() ? 0.12 : 1;
-    }
-
-    private bool IsPointerOverStickyPreview()
-    {
-        if (_settingsPointerPosition is not { } pointer) return false;
-        var left = DesktopLyricsPreviewCard.TransformToVisual(SettingsContentScrollViewer).TransformPoint(default).X;
-        var visibleHeight = DesktopLyricsPreviewCard.ActualHeight - DesktopLyricsPreviewHeader.ActualHeight - 1;
-        return pointer.X >= left && pointer.X <= left + DesktopLyricsPreviewCard.ActualWidth
-            && pointer.Y >= 0 && pointer.Y <= visibleHeight;
     }
 
     private void SyncDesktopLyricsQuickSettings(DesktopLyricsOptions previous)
