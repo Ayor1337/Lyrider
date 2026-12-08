@@ -1425,54 +1425,56 @@
 
                     <StackPanel x:Name="DesktopLyricsSettingsSection" Spacing="4" Visibility="Collapsed">
                         <TextBlock x:Uid="Main_101" Style="{StaticResource SettingsSectionHeaderStyle}" Text="桌面歌词"/>
-                        <!-- 预览图滚到顶部后吸顶。外层 Grid 留给入场动画，吸顶位移和悬浮透明作用在内层卡片上。 -->
+                        <!-- 预览图滚到顶部后吸顶。外层 Grid 留给入场动画，中间层承载吸顶位移，内层卡片负责悬浮淡出（OpacityTransition 不能与 Composition 视觉层用在同一元素上）。 -->
                         <Grid x:Name="DesktopLyricsPreviewHost" Canvas.ZIndex="1">
-                            <Border x:Name="DesktopLyricsPreviewCard" Style="{StaticResource SettingsGroupCardStyle}">
-                                <Border.OpacityTransition>
-                                    <ScalarTransition Duration="0:0:0.15"/>
-                                </Border.OpacityTransition>
-                                <Grid>
-                                    <Border x:Name="DesktopLyricsPreviewStickyBackground" Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}" CornerRadius="8" Opacity="0"/>
-                                    <StackPanel>
-                                        <Grid x:Name="DesktopLyricsPreviewHeader" Tag="SettingsGroupRow" Style="{StaticResource SettingsGroupHeaderStyle}">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="260"/>
-                                            </Grid.ColumnDefinitions>
-                                            <Grid.RowDefinitions>
-                                                <RowDefinition Height="Auto"/>
-                                                <RowDefinition Height="Auto"/>
-                                            </Grid.RowDefinitions>
-                                            <Grid Style="{StaticResource SettingsLabelHostStyle}">
+                            <Grid x:Name="DesktopLyricsPreviewSticky">
+                                <Border x:Name="DesktopLyricsPreviewCard" Style="{StaticResource SettingsGroupCardStyle}">
+                                    <Border.OpacityTransition>
+                                        <ScalarTransition Duration="0:0:0.15"/>
+                                    </Border.OpacityTransition>
+                                    <Grid>
+                                        <Border x:Name="DesktopLyricsPreviewStickyBackground" Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}" CornerRadius="8" Opacity="0"/>
+                                        <StackPanel>
+                                            <Grid x:Name="DesktopLyricsPreviewHeader" Tag="SettingsGroupRow" Style="{StaticResource SettingsGroupHeaderStyle}">
                                                 <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto"/>
                                                     <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="260"/>
                                                 </Grid.ColumnDefinitions>
-                                                <Border Style="{StaticResource SettingsIconStyle}">
-                                                    <FontIcon FontSize="16" Glyph="&#xE8B9;"/>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto"/>
+                                                    <RowDefinition Height="Auto"/>
+                                                </Grid.RowDefinitions>
+                                                <Grid Style="{StaticResource SettingsLabelHostStyle}">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <Border Style="{StaticResource SettingsIconStyle}">
+                                                        <FontIcon FontSize="16" Glyph="&#xE8B9;"/>
+                                                    </Border>
+                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                        <TextBlock x:Uid="DesktopPreviewTitle" FontWeight="SemiBold" Text="效果预览"/>
+                                                        <TextBlock x:Uid="DesktopPreviewHint" Style="{StaticResource SettingsDescriptionStyle}" Text="调整后在这里实时预览，保存后应用到桌面"/>
+                                                    </StackPanel>
+                                                </Grid>
+                                                <Grid Grid.Column="1" Style="{StaticResource SettingsControlHostStyle}">
+                                                    <ComboBox x:Name="DesktopLyricsPreviewSceneComboBox" x:Uid="DesktopSceneGroup" AutomationProperties.Name="预览场景" HorizontalAlignment="Stretch" VerticalAlignment="Center" SelectedIndex="0" SelectionChanged="DesktopLyricsSettingChanged">
+                                                        <ComboBoxItem Tag="Lyrics" x:Uid="DesktopSceneLyrics" Content="普通歌词"/>
+                                                        <ComboBoxItem Tag="Translation" x:Uid="DesktopSceneTranslation" Content="带翻译"/>
+                                                    </ComboBox>
+                                                </Grid>
+                                            </Grid>
+                                            <Rectangle Style="{StaticResource SettingsDividerStyle}"/>
+                                            <StackPanel Padding="16" Spacing="8">
+                                                <Border Background="{ThemeResource ControlAltFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" MinHeight="160" Padding="12">
+                                                    <Image x:Name="DesktopLyricsPreviewImage" Stretch="Uniform" MaxHeight="300" AutomationProperties.Name="桌面歌词效果预览" x:Uid="DesktopPreviewImage"/>
                                                 </Border>
-                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                    <TextBlock x:Uid="DesktopPreviewTitle" FontWeight="SemiBold" Text="效果预览"/>
-                                                    <TextBlock x:Uid="DesktopPreviewHint" Style="{StaticResource SettingsDescriptionStyle}" Text="调整后在这里实时预览，保存后应用到桌面"/>
-                                                </StackPanel>
-                                            </Grid>
-                                            <Grid Grid.Column="1" Style="{StaticResource SettingsControlHostStyle}">
-                                                <ComboBox x:Name="DesktopLyricsPreviewSceneComboBox" x:Uid="DesktopSceneGroup" AutomationProperties.Name="预览场景" HorizontalAlignment="Stretch" VerticalAlignment="Center" SelectedIndex="0" SelectionChanged="DesktopLyricsSettingChanged">
-                                                    <ComboBoxItem Tag="Lyrics" x:Uid="DesktopSceneLyrics" Content="普通歌词"/>
-                                                    <ComboBoxItem Tag="Translation" x:Uid="DesktopSceneTranslation" Content="带翻译"/>
-                                                </ComboBox>
-                                            </Grid>
-                                        </Grid>
-                                        <Rectangle Style="{StaticResource SettingsDividerStyle}"/>
-                                        <StackPanel Padding="16" Spacing="8">
-                                            <Border Background="{ThemeResource ControlAltFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" MinHeight="160" Padding="12">
-                                                <Image x:Name="DesktopLyricsPreviewImage" Stretch="Uniform" MaxHeight="300" AutomationProperties.Name="桌面歌词效果预览" x:Uid="DesktopPreviewImage"/>
-                                            </Border>
-                                            <TextBlock x:Name="DesktopLyricsPreviewStatusText" Style="{StaticResource SettingsDescriptionStyle}"/>
+                                                <TextBlock x:Name="DesktopLyricsPreviewStatusText" Style="{StaticResource SettingsDescriptionStyle}"/>
+                                            </StackPanel>
                                         </StackPanel>
-                                    </StackPanel>
-                                </Grid>
-                            </Border>
+                                    </Grid>
+                                </Border>
+                            </Grid>
                         </Grid>
                         <Border Style="{StaticResource SettingsGroupCardStyle}">
                             <StackPanel>

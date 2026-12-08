@@ -152,8 +152,8 @@ public sealed partial class MainWindow
 
     private void InitializeDesktopPreviewSticky()
     {
-        var visual = ElementCompositionPreview.GetElementVisual(DesktopLyricsPreviewCard);
-        ElementCompositionPreview.SetIsTranslationEnabled(DesktopLyricsPreviewCard, true);
+        var visual = ElementCompositionPreview.GetElementVisual(DesktopLyricsPreviewSticky);
+        ElementCompositionPreview.SetIsTranslationEnabled(DesktopLyricsPreviewSticky, true);
         _desktopPreviewStickyProperties = visual.Compositor.CreatePropertySet();
         _desktopPreviewStickyProperties.InsertScalar("Threshold", 1e6f);
         // 在合成线程上跟随滚动位置，避免 ViewChanged 回调滞后导致吸顶时抖动。
