@@ -59,7 +59,7 @@ public sealed class LyricPresentationTests
             new(5, null, "第一句歌词")
         ];
 
-        Assert.AreEqual(5, LyricPresentation.FindFirstTaskbarLyricIndex(lines, "测试歌曲", "测试歌手"));
+        Assert.AreEqual(5, LyricPresentation.FindFirstTaskbarLyricIndex(lines, "测试歌曲", "测试歌手", skipLeadingCredits: true));
     }
 
     [TestMethod]
@@ -74,7 +74,7 @@ public sealed class LyricPresentationTests
             new(4, null, "First lyric")
         ];
 
-        Assert.AreEqual(4, LyricPresentation.FindFirstTaskbarLyricIndex(lines, "Test Song", "Test Artist"));
+        Assert.AreEqual(4, LyricPresentation.FindFirstTaskbarLyricIndex(lines, "Test Song", "Test Artist", skipLeadingCredits: true));
     }
 
     [TestMethod]
@@ -82,7 +82,7 @@ public sealed class LyricPresentationTests
     {
         IReadOnlyList<LyricLineInfo> lines = [new(0, 10, "纯音乐"), new(10, null, "第一句歌词")];
 
-        Assert.AreEqual(1, LyricPresentation.FindFirstTaskbarLyricIndex(lines, "Song", "Artist"));
+        Assert.AreEqual(1, LyricPresentation.FindFirstTaskbarLyricIndex(lines, "Song", "Artist", skipLeadingCredits: true));
     }
 
     [TestMethod]
@@ -90,7 +90,7 @@ public sealed class LyricPresentationTests
     {
         IReadOnlyList<LyricLineInfo> lines = [new(10, null, "第一句歌词")];
 
-        Assert.AreEqual(0, LyricPresentation.FindFirstTaskbarLyricIndex(lines, "Song", "Artist"));
+        Assert.AreEqual(0, LyricPresentation.FindFirstTaskbarLyricIndex(lines, "Song", "Artist", skipLeadingCredits: true));
     }
 
     [TestMethod]
@@ -98,7 +98,7 @@ public sealed class LyricPresentationTests
     {
         IReadOnlyList<LyricLineInfo> lines = [new(0, null, "作曲家写下夜色")];
 
-        Assert.AreEqual(0, LyricPresentation.FindFirstTaskbarLyricIndex(lines, "Song", "Artist"));
+        Assert.AreEqual(0, LyricPresentation.FindFirstTaskbarLyricIndex(lines, "Song", "Artist", skipLeadingCredits: true));
     }
 
     [TestMethod]
@@ -110,7 +110,7 @@ public sealed class LyricPresentationTests
             new(10, null, "作词：某人")
         ];
 
-        Assert.AreEqual(0, LyricPresentation.FindFirstTaskbarLyricIndex(lines, "Song", "Artist"));
+        Assert.AreEqual(0, LyricPresentation.FindFirstTaskbarLyricIndex(lines, "Song", "Artist", skipLeadingCredits: true));
     }
 
     [TestMethod]
@@ -122,7 +122,87 @@ public sealed class LyricPresentationTests
             new(1, null, "Composer: Someone")
         ];
 
-        Assert.AreEqual(lines.Count, LyricPresentation.FindFirstTaskbarLyricIndex(lines, "Song", "Artist"));
+        Assert.AreEqual(lines.Count, LyricPresentation.FindFirstTaskbarLyricIndex(lines, "Song", "Artist", skipLeadingCredits: true));
+    }
+
+    [DataTestMethod]
+    [DataRow("词曲：某人")]
+    [DataRow("詞曲：某人")]
+    [DataRow("作詞・作曲：某人")]
+    [DataRow("作词／作曲：某人")]
+    [DataRow("编曲｜某人")]
+    [DataRow("作曲－某人")]
+    [DataRow("监制 : Alvin Leong 梁荣骏")]
+    [DataRow("監製：某人")]
+    [DataRow("和声：某人")]
+    [DataRow("鼓：某人")]
+    [DataRow("弦乐编写 : 某人")]
+    [DataRow("人声编辑/录音：某人")]
+    [DataRow("【作词】：某人")]
+    [DataRow("OP：某公司")]
+    [DataRow("Mixing Engineer: Someone")]
+    [DataRow("Mixing & Mastering Engineer: Someone")]
+    [DataRow("Written by: Someone")]
+    public void FindFirstTaskbarLyricIndex_WithMoreCreditForms_SkipsLeadingCredit(string credit)
+    {
+        IReadOnlyList<LyricLineInfo> lines = [new(0, 1, credit), new(1, null, "第一句歌词")];
+
+        Assert.AreEqual(1, LyricPresentation.FindFirstTaskbarLyricIndex(lines, "Song", "Artist", skipLeadingCredits: true));
+    }
+
+    [DataTestMethod]
+    [DataRow("我想对你说的话还有很多：再见")]
+    [DataRow("你说，别走：好吗")]
+    [DataRow("Tonight, I said: goodbye")]
+    [DataRow("Long ago in a distant land: we met")]
+    [DataRow("3:00 AM")]
+    [DataRow("：某人")]
+    [DataRow("吉他 弹着旧旋律")]
+    public void FindFirstTaskbarLyricIndex_WithColonInOrdinaryLyric_KeepsFirstLine(string lyric)
+    {
+        IReadOnlyList<LyricLineInfo> lines = [new(0, 1, lyric), new(1, null, "第二句歌词")];
+
+        Assert.AreEqual(0, LyricPresentation.FindFirstTaskbarLyricIndex(lines, "Song", "Artist", skipLeadingCredits: true));
+    }
+
+    [DataTestMethod]
+    [DataRow("测试歌曲 - 测试歌手")]
+    [DataRow("测试歌手 - 测试歌曲")]
+    [DataRow("测试歌曲-测试歌手")]
+    [DataRow("测试歌曲 / 测试歌手")]
+    [DataRow("【测试歌曲 — 测试歌手】")]
+    public void FindFirstTaskbarLyricIndex_WithTitleArtistLine_SkipsLeadingMetadata(string metadata)
+    {
+        IReadOnlyList<LyricLineInfo> lines = [new(0, 1, metadata), new(1, null, "第一句歌词")];
+
+        Assert.AreEqual(1, LyricPresentation.FindFirstTaskbarLyricIndex(lines, "测试歌曲", "测试歌手", skipLeadingCredits: true));
+    }
+
+    [TestMethod]
+    public void FindFirstTaskbarLyricIndex_WithHyphenatedTitleArtistLine_SkipsLeadingMetadata()
+    {
+        IReadOnlyList<LyricLineInfo> lines = [new(0, 1, "Re-Birth - Some-One"), new(1, null, "First lyric")];
+
+        Assert.AreEqual(1, LyricPresentation.FindFirstTaskbarLyricIndex(lines, "Re-Birth", "Some-One", skipLeadingCredits: true));
+    }
+
+    [DataTestMethod]
+    [DataRow("测试歌曲 - 夜色很长")]
+    [DataRow("夜色 - 测试歌手")]
+    [DataRow("测试歌曲 测试歌手")]
+    public void FindFirstTaskbarLyricIndex_WithPartialTitleArtistLine_KeepsFirstLine(string lyric)
+    {
+        IReadOnlyList<LyricLineInfo> lines = [new(0, 1, lyric), new(1, null, "第二句歌词")];
+
+        Assert.AreEqual(0, LyricPresentation.FindFirstTaskbarLyricIndex(lines, "测试歌曲", "测试歌手", skipLeadingCredits: true));
+    }
+
+    [TestMethod]
+    public void FindFirstTaskbarLyricIndex_WithoutFlag_KeepsLeadingCredits()
+    {
+        IReadOnlyList<LyricLineInfo> lines = [new(0, 1, "♪"), new(1, 2, "作词：某人"), new(2, null, "第一句歌词")];
+
+        Assert.AreEqual(1, LyricPresentation.FindFirstTaskbarLyricIndex(lines, "Song", "Artist"));
     }
 
     [DataTestMethod]
@@ -144,7 +224,7 @@ public sealed class LyricPresentationTests
 
         for (var activeIndex = 0; activeIndex < lines.Count; activeIndex++)
         {
-            Assert.AreEqual(-1, LyricPresentation.FindTaskbarLyricIndex(lines, activeIndex, "Song", "Artist"));
+            Assert.AreEqual(-1, LyricPresentation.FindTaskbarLyricIndex(lines, activeIndex, "Song", "Artist", skipLeadingCredits: true));
         }
     }
 
@@ -166,10 +246,10 @@ public sealed class LyricPresentationTests
             new(40, null, "第三句歌词")
         ];
 
-        Assert.AreEqual(0, LyricPresentation.FindTaskbarLyricIndex(lines, 0, "Song", "Artist"));
-        Assert.AreEqual(3, LyricPresentation.FindTaskbarLyricIndex(lines, 1, "Song", "Artist"));
-        Assert.AreEqual(3, LyricPresentation.FindTaskbarLyricIndex(lines, 2, "Song", "Artist"));
-        Assert.AreEqual(3, LyricPresentation.FindTaskbarLyricIndex(lines, 3, "Song", "Artist"));
+        Assert.AreEqual(0, LyricPresentation.FindTaskbarLyricIndex(lines, 0, "Song", "Artist", skipLeadingCredits: true));
+        Assert.AreEqual(3, LyricPresentation.FindTaskbarLyricIndex(lines, 1, "Song", "Artist", skipLeadingCredits: true));
+        Assert.AreEqual(3, LyricPresentation.FindTaskbarLyricIndex(lines, 2, "Song", "Artist", skipLeadingCredits: true));
+        Assert.AreEqual(3, LyricPresentation.FindTaskbarLyricIndex(lines, 3, "Song", "Artist", skipLeadingCredits: true));
         Assert.AreEqual(4, LyricPresentation.FindNextTaskbarLyricIndex(lines, 3));
     }
 
@@ -187,8 +267,8 @@ public sealed class LyricPresentationTests
             new(30, null, "♪ ♫")
         ];
 
-        Assert.AreEqual(1, LyricPresentation.FindTaskbarLyricIndex(lines, 2, "Song", "Artist"));
-        Assert.AreEqual(1, LyricPresentation.FindTaskbarLyricIndex(lines, 3, "Song", "Artist"));
+        Assert.AreEqual(1, LyricPresentation.FindTaskbarLyricIndex(lines, 2, "Song", "Artist", skipLeadingCredits: true));
+        Assert.AreEqual(1, LyricPresentation.FindTaskbarLyricIndex(lines, 3, "Song", "Artist", skipLeadingCredits: true));
         Assert.AreEqual(-1, LyricPresentation.FindNextTaskbarLyricIndex(lines, 1));
     }
 
@@ -205,7 +285,7 @@ public sealed class LyricPresentationTests
             new(10, null, lyric)
         ];
 
-        Assert.AreEqual(1, LyricPresentation.FindTaskbarLyricIndex(lines, 1, "Song", "Artist"));
+        Assert.AreEqual(1, LyricPresentation.FindTaskbarLyricIndex(lines, 1, "Song", "Artist", skipLeadingCredits: true));
         Assert.AreEqual(1, LyricPresentation.FindNextTaskbarLyricIndex(lines, 0));
     }
 
@@ -219,10 +299,10 @@ public sealed class LyricPresentationTests
             new(20, null, "第一句歌词")
         ];
 
-        Assert.AreEqual(-1, LyricPresentation.FindTaskbarLyricIndex(lines, -1, "Song", "Artist"));
-        Assert.AreEqual(-1, LyricPresentation.FindTaskbarLyricIndex(lines, 0, "Song", "Artist"));
-        Assert.AreEqual(-1, LyricPresentation.FindTaskbarLyricIndex(lines, 1, "Song", "Artist"));
-        Assert.AreEqual(2, LyricPresentation.FindTaskbarLyricIndex(lines, 2, "Song", "Artist"));
+        Assert.AreEqual(-1, LyricPresentation.FindTaskbarLyricIndex(lines, -1, "Song", "Artist", skipLeadingCredits: true));
+        Assert.AreEqual(-1, LyricPresentation.FindTaskbarLyricIndex(lines, 0, "Song", "Artist", skipLeadingCredits: true));
+        Assert.AreEqual(-1, LyricPresentation.FindTaskbarLyricIndex(lines, 1, "Song", "Artist", skipLeadingCredits: true));
+        Assert.AreEqual(2, LyricPresentation.FindTaskbarLyricIndex(lines, 2, "Song", "Artist", skipLeadingCredits: true));
     }
 
     [TestMethod]
@@ -272,7 +352,7 @@ public sealed class LyricPresentationTests
             new(10, null, "第一句歌词")
         ];
         var activeIndex = LyricPresentation.FindActiveLineIndex(lines, playbackTime);
-        var taskbarIndex = LyricPresentation.FindTaskbarLyricIndex(lines, activeIndex, "Song", "Artist");
+        var taskbarIndex = LyricPresentation.FindTaskbarLyricIndex(lines, activeIndex, "Song", "Artist", skipLeadingCredits: true);
         var state = new TaskbarPlaybackState("Song", "Artist", null, true, true,
             taskbarIndex >= 0 ? lines[taskbarIndex].Text : null);
 
@@ -281,7 +361,7 @@ public sealed class LyricPresentationTests
         Assert.AreEqual("Song", display.Primary, $"Playback time: {playbackTime}");
         Assert.AreEqual("Artist", display.Secondary);
         Assert.AreEqual(2, LyricPresentation.FindTaskbarLyricIndex(lines,
-            LyricPresentation.FindActiveLineIndex(lines, 10), "Song", "Artist"));
+            LyricPresentation.FindActiveLineIndex(lines, 10), "Song", "Artist", skipLeadingCredits: true));
     }
 
     [DataTestMethod]
@@ -295,7 +375,7 @@ public sealed class LyricPresentationTests
     {
         IReadOnlyList<LyricLineInfo> lines = [new(0, null, lyric)];
 
-        Assert.AreEqual(0, LyricPresentation.FindFirstTaskbarLyricIndex(lines, "Song", "Artist"));
+        Assert.AreEqual(0, LyricPresentation.FindFirstTaskbarLyricIndex(lines, "Song", "Artist", skipLeadingCredits: true));
     }
 
     [TestMethod]
@@ -313,7 +393,7 @@ public sealed class LyricPresentationTests
         foreach (var playbackTime in playbackTimes)
         {
             var activeIndex = LyricPresentation.FindActiveLineIndex(lines, playbackTime);
-            var taskbarIndex = LyricPresentation.FindTaskbarLyricIndex(lines, activeIndex, "Song", "Artist");
+            var taskbarIndex = LyricPresentation.FindTaskbarLyricIndex(lines, activeIndex, "Song", "Artist", skipLeadingCredits: true);
             var state = new TaskbarPlaybackState("Song", "Artist", null, true, true,
                 taskbarIndex >= 0 ? lines[taskbarIndex].Text : null);
             var display = TaskbarPresentation.GetDisplayText(state);
@@ -329,9 +409,9 @@ public sealed class LyricPresentationTests
     {
         IReadOnlyList<LyricLineInfo> lines = [new(0, null, "歌词")];
 
-        Assert.AreEqual(-1, LyricPresentation.FindTaskbarLyricIndex([], 0, "Song", "Artist"));
-        Assert.AreEqual(-1, LyricPresentation.FindTaskbarLyricIndex(lines, -1, "Song", "Artist"));
-        Assert.AreEqual(-1, LyricPresentation.FindTaskbarLyricIndex(lines, 1, "Song", "Artist"));
+        Assert.AreEqual(-1, LyricPresentation.FindTaskbarLyricIndex([], 0, "Song", "Artist", skipLeadingCredits: true));
+        Assert.AreEqual(-1, LyricPresentation.FindTaskbarLyricIndex(lines, -1, "Song", "Artist", skipLeadingCredits: true));
+        Assert.AreEqual(-1, LyricPresentation.FindTaskbarLyricIndex(lines, 1, "Song", "Artist", skipLeadingCredits: true));
         Assert.AreEqual(-1, LyricPresentation.FindNextTaskbarLyricIndex(lines, -1));
         Assert.AreEqual(-1, LyricPresentation.FindNextTaskbarLyricIndex(lines, 1));
     }

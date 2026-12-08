@@ -89,11 +89,11 @@ public sealed class DesktopLyricsTests
     {
         LyricLineInfo[] lines = [new(0, 1, "作词：歌手"), new(1, 2, "相同歌词"), new(2, 4, "间奏"),
             new(4, 6, "相同歌词"), new(6, 8, "下一句")];
-        var first = DesktopLyricStateBuilder.Build("歌曲", "歌手", lines, 1, true, true, false);
-        var second = DesktopLyricStateBuilder.Build("歌曲", "歌手", lines, 3, true, true, false);
+        var first = DesktopLyricStateBuilder.Build("歌曲", "歌手", lines, 1, true, true, false, skipLeadingCredits: true);
+        var second = DesktopLyricStateBuilder.Build("歌曲", "歌手", lines, 3, true, true, false, skipLeadingCredits: true);
         Assert.AreEqual(0, first.LineOrdinal);
         Assert.AreEqual(1, second.LineOrdinal);
-        Assert.AreEqual(second.LineOrdinal, DesktopLyricStateBuilder.Build("歌曲", "歌手", lines, 2, true, true, false).LineOrdinal);
+        Assert.AreEqual(second.LineOrdinal, DesktopLyricStateBuilder.Build("歌曲", "歌手", lines, 2, true, true, false, skipLeadingCredits: true).LineOrdinal);
         var display = DesktopLyricsPresentation.Select(second, new(Enabled: true));
         Assert.AreEqual("下一句", display.Primary);
         Assert.AreEqual("相同歌词", display.Secondary);
@@ -386,10 +386,10 @@ public sealed class DesktopLyricsTests
     {
         LyricLineInfo[] lines = [new(0, null, "歌曲"), new(1, null, "第一句"), new(2, null, ""), new(3, null, "第二句"),
             new(4, null, "第三句")];
-        Assert.AreEqual(0, DesktopLyricStateBuilder.Build("歌曲", "歌手", lines, 1, true, true, false).LineOrdinal);
-        Assert.AreEqual(1, DesktopLyricStateBuilder.Build("歌曲", "歌手", lines, 2, true, true, false).LineOrdinal);
-        Assert.AreEqual(1, DesktopLyricStateBuilder.Build("歌曲", "歌手", lines, 3, true, true, false).LineOrdinal);
-        Assert.AreEqual(2, DesktopLyricStateBuilder.Build("歌曲", "歌手", lines, 4, true, true, false).LineOrdinal);
+        Assert.AreEqual(0, DesktopLyricStateBuilder.Build("歌曲", "歌手", lines, 1, true, true, false, skipLeadingCredits: true).LineOrdinal);
+        Assert.AreEqual(1, DesktopLyricStateBuilder.Build("歌曲", "歌手", lines, 2, true, true, false, skipLeadingCredits: true).LineOrdinal);
+        Assert.AreEqual(1, DesktopLyricStateBuilder.Build("歌曲", "歌手", lines, 3, true, true, false, skipLeadingCredits: true).LineOrdinal);
+        Assert.AreEqual(2, DesktopLyricStateBuilder.Build("歌曲", "歌手", lines, 4, true, true, false, skipLeadingCredits: true).LineOrdinal);
         // 同一份歌词换了署名过滤设置时不能沿用旧结果。
         Assert.AreEqual(3, DesktopLyricStateBuilder.Build("歌曲", "歌手", lines, 4, true, true, false,
             skipLeadingCredits: false).LineOrdinal);
@@ -425,13 +425,13 @@ public sealed class DesktopLyricsTests
     {
         LyricLineInfo[] lines = [new(0, null, "作词：作者"), new(2, null, "First", "第一句"),
             new(4, null, "间奏"), new(6, null, "Next", "下一句")];
-        var credits = DesktopLyricStateBuilder.Build("Song", "Artist", lines, 0, true, true, false);
+        var credits = DesktopLyricStateBuilder.Build("Song", "Artist", lines, 0, true, true, false, skipLeadingCredits: true);
         Assert.IsNull(credits.CurrentLyric);
-        var current = DesktopLyricStateBuilder.Build("Song", "Artist", lines, 1, true, true, false);
+        var current = DesktopLyricStateBuilder.Build("Song", "Artist", lines, 1, true, true, false, skipLeadingCredits: true);
         Assert.AreEqual("First", current.CurrentLyric);
         Assert.AreEqual("第一句", current.Translation);
         Assert.AreEqual("Next", current.NextLyric);
-        Assert.AreEqual("Next", DesktopLyricStateBuilder.Build("Song", "Artist", lines, 2, true, true, false).CurrentLyric);
+        Assert.AreEqual("Next", DesktopLyricStateBuilder.Build("Song", "Artist", lines, 2, true, true, false, skipLeadingCredits: true).CurrentLyric);
     }
 
     [TestMethod]

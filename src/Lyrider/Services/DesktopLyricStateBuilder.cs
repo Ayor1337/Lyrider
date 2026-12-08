@@ -15,7 +15,7 @@ internal static class DesktopLyricStateBuilder
 
     public static DesktopLyricsState Build(string title, string artist, IReadOnlyList<LyricLineInfo> lines,
         int activeIndex, bool timeSynced, bool isPlaying, bool convertToSimplified,
-        double playbackPosition = 0, long observedTimestamp = 0, bool skipLeadingCredits = true,
+        double playbackPosition = 0, long observedTimestamp = 0, bool skipLeadingCredits = false,
         string? album = null)
     {
         var index = timeSynced
