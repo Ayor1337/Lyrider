@@ -206,7 +206,7 @@ public sealed class SettingsLayoutTests
         Assert.AreEqual("72", FindNamedElement(document, "DesktopLyricsFontSlider")!.Attribute("Maximum")?.Value);
         Assert.AreEqual("0", FindNamedElement(document, "DesktopLyricsStrokeSlider")!.Attribute("Minimum")?.Value);
         Assert.AreEqual("8", FindNamedElement(document, "DesktopLyricsStrokeSlider")!.Attribute("Maximum")?.Value);
-        Assert.AreEqual(6, section!.Elements().Count(element => element.Name.LocalName == "Border"));
+        Assert.AreEqual(6, section!.Descendants().Count(element => element.Attribute("Style")?.Value == "{StaticResource SettingsGroupCardStyle}"));
     }
 
     [TestMethod]
