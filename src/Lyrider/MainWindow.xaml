@@ -1475,99 +1475,134 @@
                                 <TextBlock x:Uid="DesktopSizeHint" Text="在桌面上拖动歌词可移动位置，拖动边缘可调整大小；重置位置会立即生效" TextWrapping="Wrap" Opacity="0.65"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource SettingsCardStyle}" Padding="20">
-                            <StackPanel Spacing="16">
-                                <TextBlock x:Uid="DesktopColorTitle" Text="配色" FontWeight="SemiBold" FontSize="16"/>
-                                <RadioButtons x:Name="DesktopLyricsPresetRadioButtons" x:Uid="DesktopPresetGroup" AutomationProperties.Name="配色方案" MaxColumns="5" SelectionChanged="DesktopLyricsPresetChanged">
-                                    <RadioButton Tag="Blue">
-                                        <StackPanel Spacing="8">
-                                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                                <Border Width="24" Height="24" Background="#4FDFFF" CornerRadius="4"/>
-                                                <Border Width="24" Height="24" Background="#FFFFFF" CornerRadius="4"/>
-                                            </StackPanel>
-                                            <TextBlock x:Uid="DesktopBlue" Text="清蓝"/>
-                                        </StackPanel>
-                                    </RadioButton>
-                                    <RadioButton Tag="Gold">
-                                        <StackPanel Spacing="8">
-                                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                                <Border Width="24" Height="24" Background="#FFD166" CornerRadius="4"/>
-                                                <Border Width="24" Height="24" Background="#FFF4DC" CornerRadius="4"/>
-                                            </StackPanel>
-                                            <TextBlock x:Uid="DesktopGold" Text="暖金"/>
-                                        </StackPanel>
-                                    </RadioButton>
-                                    <RadioButton Tag="Purple">
-                                        <StackPanel Spacing="8">
-                                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                                <Border Width="24" Height="24" Background="#A78BFA" CornerRadius="4"/>
-                                                <Border Width="24" Height="24" Background="#EDE9FE" CornerRadius="4"/>
-                                            </StackPanel>
-                                            <TextBlock x:Uid="DesktopPurple" Text="浅紫"/>
-                                        </StackPanel>
-                                    </RadioButton>
-                                    <RadioButton Tag="Mint">
-                                        <StackPanel Spacing="8">
-                                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                                <Border Width="24" Height="24" Background="#6EE7B7" CornerRadius="4"/>
-                                                <Border Width="24" Height="24" Background="#ECFDF5" CornerRadius="4"/>
-                                            </StackPanel>
-                                            <TextBlock x:Uid="DesktopMint" Text="薄荷"/>
-                                        </StackPanel>
-                                    </RadioButton>
-                                    <RadioButton Tag="Custom">
-                                        <StackPanel Spacing="8">
-                                            <TextBlock FontFamily="Segoe Fluent Icons" Text="" FontSize="24"/>
-                                            <TextBlock x:Uid="DesktopCustom" Text="自定义"/>
-                                        </StackPanel>
-                                    </RadioButton>
-                                </RadioButtons>
-                                <Grid x:Name="DesktopLyricsCustomColorsGrid" ColumnSpacing="24" RowSpacing="12">
+                        <Border Style="{StaticResource SettingsCardStyle}" Padding="0">
+                            <StackPanel>
+                                <Grid Padding="16,12" MinHeight="68">
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="Auto"/>
-                                    </Grid.RowDefinitions>
-                                    <Grid>
-                                        <StackPanel Spacing="6">
-                                            <TextBlock x:Uid="DesktopPlayedColor" Text="已播放"/>
-                                            <Button AutomationProperties.Name="已播放" x:Uid="DesktopPlayedColorAction">
-                                                <Border x:Name="DesktopLyricsHighlightColorPreview" Width="80" Height="24" Background="#4FDFFF" CornerRadius="4"/>
-                                                <Button.Flyout>
-                                                    <Flyout>
-                                                        <ColorPicker x:Name="DesktopLyricsHighlightColorPicker" IsAlphaEnabled="False" Color="#4FDFFF" ColorChanged="DesktopLyricsHighlightColorPicker_ColorChanged"/>
-                                                    </Flyout>
-                                                </Button.Flyout>
-                                            </Button>
-                                        </StackPanel>
-                                    </Grid>
-                                    <Grid x:Name="DesktopLyricsUnplayedColorHost" Grid.Column="1">
-                                        <StackPanel Spacing="6">
-                                            <TextBlock x:Uid="DesktopUnplayedColor" Text="未播放"/>
-                                            <Button AutomationProperties.Name="未播放" x:Uid="DesktopUnplayedColorAction">
-                                                <Border x:Name="DesktopLyricsColorPreview" Width="80" Height="24" Background="#FFFFFF" CornerRadius="4"/>
-                                                <Button.Flyout>
-                                                    <Flyout>
-                                                        <ColorPicker x:Name="DesktopLyricsColorPicker" IsAlphaEnabled="False" Color="#FFFFFF" ColorChanged="DesktopLyricsColorPicker_ColorChanged"/>
-                                                    </Flyout>
-                                                </Button.Flyout>
-                                            </Button>
-                                        </StackPanel>
-                                    </Grid>
+                                    <Border Style="{StaticResource SettingsIconStyle}">
+                                        <FontIcon FontSize="16" Glyph="&#xE790;"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock x:Uid="DesktopColorTitle" Text="配色" FontWeight="SemiBold"/>
+                                        <TextBlock x:Uid="DesktopColorDescription" Style="{StaticResource SettingsDescriptionStyle}" Text="选择预设，或分别设置已播放和未播放歌词的颜色"/>
+                                    </StackPanel>
                                 </Grid>
-                                <ToggleSwitch x:Name="DesktopLyricsKaraokeToggle" x:Uid="DesktopKaraoke" Header="逐字显示" Toggled="DesktopLyricsSettingChanged"/>
-                                <TextBlock x:Uid="DesktopKaraokeHint" Text="歌词没有逐字时间时，整句一起高亮" TextWrapping="Wrap" Opacity="0.65"/>
-                                <TextBlock x:Uid="DesktopBackgroundLabel" Text="背景不透明度"/>
-                                <Grid ColumnSpacing="12">
+                                <Rectangle Height="1" Fill="{ThemeResource CardStrokeColorDefaultBrush}"/>
+                                <StackPanel Padding="68,16,16,16" Spacing="10">
+                                    <TextBlock x:Uid="DesktopPresetLabel" Text="预设颜色"/>
+                                    <GridView x:Name="DesktopLyricsPresetGridView" x:Uid="DesktopPresetGroup" AutomationProperties.Name="配色方案" SelectionMode="Single" SelectionChanged="DesktopLyricsPresetChanged">
+                                        <GridViewItem Tag="Blue" x:Uid="DesktopBlueSwatch" AutomationProperties.Name="清蓝">
+                                            <ToolTipService.ToolTip>
+                                                <TextBlock x:Uid="DesktopBlue" Text="清蓝"/>
+                                            </ToolTipService.ToolTip>
+                                            <Grid Width="48" Height="48" CornerRadius="4">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Border Background="#4FDFFF"/>
+                                                <Border Grid.Column="1" Background="#FFFFFF"/>
+                                            </Grid>
+                                        </GridViewItem>
+                                        <GridViewItem Tag="Gold" x:Uid="DesktopGoldSwatch" AutomationProperties.Name="暖金">
+                                            <ToolTipService.ToolTip>
+                                                <TextBlock x:Uid="DesktopGold" Text="暖金"/>
+                                            </ToolTipService.ToolTip>
+                                            <Grid Width="48" Height="48" CornerRadius="4">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Border Background="#FFD166"/>
+                                                <Border Grid.Column="1" Background="#FFF4DC"/>
+                                            </Grid>
+                                        </GridViewItem>
+                                        <GridViewItem Tag="Purple" x:Uid="DesktopPurpleSwatch" AutomationProperties.Name="浅紫">
+                                            <ToolTipService.ToolTip>
+                                                <TextBlock x:Uid="DesktopPurple" Text="浅紫"/>
+                                            </ToolTipService.ToolTip>
+                                            <Grid Width="48" Height="48" CornerRadius="4">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Border Background="#A78BFA"/>
+                                                <Border Grid.Column="1" Background="#EDE9FE"/>
+                                            </Grid>
+                                        </GridViewItem>
+                                        <GridViewItem Tag="Mint" x:Uid="DesktopMintSwatch" AutomationProperties.Name="薄荷">
+                                            <ToolTipService.ToolTip>
+                                                <TextBlock x:Uid="DesktopMint" Text="薄荷"/>
+                                            </ToolTipService.ToolTip>
+                                            <Grid Width="48" Height="48" CornerRadius="4">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Border Background="#6EE7B7"/>
+                                                <Border Grid.Column="1" Background="#ECFDF5"/>
+                                            </Grid>
+                                        </GridViewItem>
+                                    </GridView>
+                                </StackPanel>
+                                <Rectangle Height="1" Fill="{ThemeResource CardStrokeColorDefaultBrush}"/>
+                                <Grid Padding="68,12,16,12" MinHeight="60" ColumnSpacing="16">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="64"/>
+                                        <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
-                                    <Slider x:Name="DesktopLyricsBackgroundSlider" Minimum="0" Maximum="100" StepFrequency="1" ValueChanged="DesktopLyricsBackgroundSlider_ValueChanged" AutomationProperties.Name="背景不透明度" x:Uid="DesktopBackgroundSlider"/>
-                                    <TextBlock x:Name="DesktopLyricsBackgroundValueText" Grid.Column="1" VerticalAlignment="Center"/>
+                                    <TextBlock x:Uid="DesktopPlayedColor" Text="已播放颜色" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                    <Button Grid.Column="1" AutomationProperties.Name="已播放" x:Uid="DesktopPlayedColorAction" VerticalAlignment="Center">
+                                        <Border x:Name="DesktopLyricsHighlightColorPreview" Width="80" Height="24" Background="#4FDFFF" CornerRadius="4"/>
+                                        <Button.Flyout>
+                                            <Flyout>
+                                                <ColorPicker x:Name="DesktopLyricsHighlightColorPicker" IsAlphaEnabled="False" Color="#4FDFFF" ColorChanged="DesktopLyricsHighlightColorPicker_ColorChanged"/>
+                                            </Flyout>
+                                        </Button.Flyout>
+                                    </Button>
+                                </Grid>
+                                <Rectangle Height="1" Fill="{ThemeResource CardStrokeColorDefaultBrush}"/>
+                                <Grid Padding="68,12,16,12" MinHeight="60" ColumnSpacing="16">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Uid="DesktopUnplayedColor" Text="未播放颜色" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                    <Button Grid.Column="1" AutomationProperties.Name="未播放" x:Uid="DesktopUnplayedColorAction" VerticalAlignment="Center">
+                                        <Border x:Name="DesktopLyricsColorPreview" Width="80" Height="24" Background="#FFFFFF" CornerRadius="4"/>
+                                        <Button.Flyout>
+                                            <Flyout>
+                                                <ColorPicker x:Name="DesktopLyricsColorPicker" IsAlphaEnabled="False" Color="#FFFFFF" ColorChanged="DesktopLyricsColorPicker_ColorChanged"/>
+                                            </Flyout>
+                                        </Button.Flyout>
+                                    </Button>
+                                </Grid>
+                                <Rectangle Height="1" Fill="{ThemeResource CardStrokeColorDefaultBrush}"/>
+                                <Grid Padding="68,12,16,12" MinHeight="60" ColumnSpacing="16">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock x:Uid="DesktopKaraokeLabel" Text="逐字显示" TextWrapping="Wrap"/>
+                                        <TextBlock x:Uid="DesktopKaraokeHint" Style="{StaticResource SettingsDescriptionStyle}" Text="歌词没有逐字时间时，整句一起高亮"/>
+                                    </StackPanel>
+                                    <ToggleSwitch x:Name="DesktopLyricsKaraokeToggle" x:Uid="DesktopKaraoke" Grid.Column="1" AutomationProperties.Name="逐字显示" Style="{StaticResource SettingsToggleStyle}" Toggled="DesktopLyricsSettingChanged"/>
+                                </Grid>
+                                <Rectangle Height="1" Fill="{ThemeResource CardStrokeColorDefaultBrush}"/>
+                                <Grid Padding="68,12,16,12" MinHeight="60" ColumnSpacing="16">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Uid="DesktopBackgroundLabel" Text="背景不透明度" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                                        <Slider x:Name="DesktopLyricsBackgroundSlider" Width="200" Minimum="0" Maximum="100" StepFrequency="1" VerticalAlignment="Center" ValueChanged="DesktopLyricsBackgroundSlider_ValueChanged" AutomationProperties.Name="背景不透明度" x:Uid="DesktopBackgroundSlider"/>
+                                        <TextBlock x:Name="DesktopLyricsBackgroundValueText" MinWidth="40" TextAlignment="Right" VerticalAlignment="Center"/>
+                                    </StackPanel>
                                 </Grid>
                             </StackPanel>
                         </Border>

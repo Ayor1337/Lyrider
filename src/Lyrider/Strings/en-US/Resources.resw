@@ -151,13 +151,19 @@
   <data name="DesktopGold.Text" xml:space="preserve"><value>Gold</value></data>
   <data name="DesktopPurple.Text" xml:space="preserve"><value>Purple</value></data>
   <data name="DesktopMint.Text" xml:space="preserve"><value>Mint</value></data>
-  <data name="DesktopCustom.Text" xml:space="preserve"><value>Custom</value></data>
   <data name="DesktopColorTitle.Text" xml:space="preserve"><value>Colors</value></data>
-  <data name="DesktopPlayedColor.Text" xml:space="preserve"><value>Sung</value></data>
+  <data name="DesktopColorDescription.Text" xml:space="preserve"><value>Pick a preset, or set the sung and unsung colors separately</value></data>
+  <data name="DesktopPresetLabel.Text" xml:space="preserve"><value>Presets</value></data>
+  <data name="DesktopBlueSwatch.AutomationProperties.Name" xml:space="preserve"><value>Blue</value></data>
+  <data name="DesktopGoldSwatch.AutomationProperties.Name" xml:space="preserve"><value>Gold</value></data>
+  <data name="DesktopPurpleSwatch.AutomationProperties.Name" xml:space="preserve"><value>Purple</value></data>
+  <data name="DesktopMintSwatch.AutomationProperties.Name" xml:space="preserve"><value>Mint</value></data>
+  <data name="DesktopPlayedColor.Text" xml:space="preserve"><value>Sung color</value></data>
   <data name="DesktopPlayedColorAction.AutomationProperties.Name" xml:space="preserve"><value>Sung</value></data>
-  <data name="DesktopUnplayedColor.Text" xml:space="preserve"><value>Unsung</value></data>
+  <data name="DesktopUnplayedColor.Text" xml:space="preserve"><value>Unsung color</value></data>
   <data name="DesktopUnplayedColorAction.AutomationProperties.Name" xml:space="preserve"><value>Unsung</value></data>
-  <data name="DesktopKaraoke.Header" xml:space="preserve"><value>Word-by-word display</value></data>
+  <data name="DesktopKaraoke.AutomationProperties.Name" xml:space="preserve"><value>Word-by-word display</value></data>
+  <data name="DesktopKaraokeLabel.Text" xml:space="preserve"><value>Word-by-word display</value></data>
   <data name="DesktopKaraokeHint.Text" xml:space="preserve"><value>Lines without word timing highlight all at once</value></data>
   <data name="DesktopBackgroundLabel.Text" xml:space="preserve"><value>Background opacity</value></data>
   <data name="DesktopBackgroundSlider.AutomationProperties.Name" xml:space="preserve"><value>Background opacity</value></data>

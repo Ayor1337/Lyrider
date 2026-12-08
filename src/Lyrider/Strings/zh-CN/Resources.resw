@@ -151,13 +151,19 @@
   <data name="DesktopGold.Text" xml:space="preserve"><value>暖金</value></data>
   <data name="DesktopPurple.Text" xml:space="preserve"><value>浅紫</value></data>
   <data name="DesktopMint.Text" xml:space="preserve"><value>薄荷</value></data>
-  <data name="DesktopCustom.Text" xml:space="preserve"><value>自定义</value></data>
   <data name="DesktopColorTitle.Text" xml:space="preserve"><value>配色</value></data>
-  <data name="DesktopPlayedColor.Text" xml:space="preserve"><value>已播放</value></data>
+  <data name="DesktopColorDescription.Text" xml:space="preserve"><value>选择预设，或分别设置已播放和未播放歌词的颜色</value></data>
+  <data name="DesktopPresetLabel.Text" xml:space="preserve"><value>预设颜色</value></data>
+  <data name="DesktopBlueSwatch.AutomationProperties.Name" xml:space="preserve"><value>清蓝</value></data>
+  <data name="DesktopGoldSwatch.AutomationProperties.Name" xml:space="preserve"><value>暖金</value></data>
+  <data name="DesktopPurpleSwatch.AutomationProperties.Name" xml:space="preserve"><value>浅紫</value></data>
+  <data name="DesktopMintSwatch.AutomationProperties.Name" xml:space="preserve"><value>薄荷</value></data>
+  <data name="DesktopPlayedColor.Text" xml:space="preserve"><value>已播放颜色</value></data>
   <data name="DesktopPlayedColorAction.AutomationProperties.Name" xml:space="preserve"><value>已播放</value></data>
-  <data name="DesktopUnplayedColor.Text" xml:space="preserve"><value>未播放</value></data>
+  <data name="DesktopUnplayedColor.Text" xml:space="preserve"><value>未播放颜色</value></data>
   <data name="DesktopUnplayedColorAction.AutomationProperties.Name" xml:space="preserve"><value>未播放</value></data>
-  <data name="DesktopKaraoke.Header" xml:space="preserve"><value>逐字显示</value></data>
+  <data name="DesktopKaraoke.AutomationProperties.Name" xml:space="preserve"><value>逐字显示</value></data>
+  <data name="DesktopKaraokeLabel.Text" xml:space="preserve"><value>逐字显示</value></data>
   <data name="DesktopKaraokeHint.Text" xml:space="preserve"><value>歌词没有逐字时间时，整句一起高亮</value></data>
   <data name="DesktopBackgroundLabel.Text" xml:space="preserve"><value>背景不透明度</value></data>
   <data name="DesktopBackgroundSlider.AutomationProperties.Name" xml:space="preserve"><value>背景不透明度</value></data>

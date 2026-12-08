@@ -15,8 +15,6 @@ public sealed partial class MainWindow
     private bool _loadingDesktopLyricsControls = true;
     private bool _changingDesktopPreset;
     private long _desktopPreviewVersion;
-    private string _customPlayedColor = "#4FDFFF";
-    private string _customUnplayedColor = "#FFFFFF";
 
     private static readonly (string Tag, string Played, string Unplayed)[] DesktopColorPresets =
     [
@@ -84,8 +82,6 @@ public sealed partial class MainWindow
             DesktopLyricsHighlightColorPreview.Background = new SolidColorBrush(DesktopLyricsHighlightColorPicker.Color);
             DesktopLyricsColorPreview.Background = new SolidColorBrush(DesktopLyricsColorPicker.Color);
             DesktopLyricsStrokeColorPreview.Background = new SolidColorBrush(DesktopLyricsStrokeColorPicker.Color);
-            _customPlayedColor = options.HighlightColor;
-            _customUnplayedColor = options.TextColor;
             SelectMatchingDesktopPreset();
         }
         finally { _loadingDesktopLyricsControls = false; }
@@ -127,10 +123,6 @@ public sealed partial class MainWindow
         if (DesktopLyricsAlignmentRadioButtons is null) return;
         var compact = RootGrid.ActualWidth < 720;
         DesktopLyricsAlignmentRadioButtons.MaxColumns = compact ? 2 : 4;
-        DesktopLyricsPresetRadioButtons.MaxColumns = compact ? 2 : 5;
-        DesktopLyricsCustomColorsGrid.ColumnDefinitions[1].Width = compact ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
-        Grid.SetColumn(DesktopLyricsUnplayedColorHost, compact ? 0 : 1);
-        Grid.SetRow(DesktopLyricsUnplayedColorHost, compact ? 1 : 0);
     }
 
     private void SyncDesktopLyricsQuickSettings(DesktopLyricsOptions previous)
@@ -164,22 +156,23 @@ public sealed partial class MainWindow
     {
         var played = ColorHex(DesktopLyricsHighlightColorPicker.Color);
         var unplayed = ColorHex(DesktopLyricsColorPicker.Color);
-        var preset = DesktopColorPresets.FirstOrDefault(item => item.Played == played && item.Unplayed == unplayed);
+        var tag = DesktopColorPresets.FirstOrDefault(item => item.Played == played && item.Unplayed == unplayed).Tag;
         _changingDesktopPreset = true;
-        try { SelectRadioTag(DesktopLyricsPresetRadioButtons, preset.Tag ?? "Custom"); }
+        // 颜色不属于任何预设时不选中色块，相当于自定义。
+        try { DesktopLyricsPresetGridView.SelectedItem = DesktopLyricsPresetGridView.Items.OfType<FrameworkElement>().FirstOrDefault(item => tag is not null && Equals(item.Tag, tag)); }
         finally { _changingDesktopPreset = false; }
     }
 
     private void DesktopLyricsPresetChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_loadingDesktopLyricsControls || _changingDesktopPreset) return;
-        var tag = RadioTag(DesktopLyricsPresetRadioButtons, "Custom");
-        var preset = DesktopColorPresets.FirstOrDefault(item => item.Tag == tag);
+        if ((DesktopLyricsPresetGridView.SelectedItem as FrameworkElement)?.Tag is not string tag) return;
+        var preset = DesktopColorPresets.First(item => item.Tag == tag);
         _changingDesktopPreset = true;
         try
         {
-            DesktopLyricsHighlightColorPicker.Color = ParseDesktopColor(preset.Played ?? _customPlayedColor);
-            DesktopLyricsColorPicker.Color = ParseDesktopColor(preset.Unplayed ?? _customUnplayedColor);
+            DesktopLyricsHighlightColorPicker.Color = ParseDesktopColor(preset.Played);
+            DesktopLyricsColorPicker.Color = ParseDesktopColor(preset.Unplayed);
         }
         finally { _changingDesktopPreset = false; }
         RefreshDesktopLyricsPreview();
@@ -202,11 +195,7 @@ public sealed partial class MainWindow
     private void DesktopLyricsCustomColorChanged()
     {
         if (_loadingDesktopLyricsControls || _changingDesktopPreset) return;
-        _customPlayedColor = ColorHex(DesktopLyricsHighlightColorPicker.Color);
-        _customUnplayedColor = ColorHex(DesktopLyricsColorPicker.Color);
-        _changingDesktopPreset = true;
-        try { SelectRadioTag(DesktopLyricsPresetRadioButtons, "Custom"); }
-        finally { _changingDesktopPreset = false; }
+        SelectMatchingDesktopPreset();
         RefreshDesktopLyricsPreview();
     }
 

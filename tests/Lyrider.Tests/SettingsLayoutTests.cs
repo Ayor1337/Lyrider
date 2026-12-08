@@ -191,7 +191,7 @@ public sealed class SettingsLayoutTests
         Assert.IsNotNull(section);
         foreach (var name in new[] { "DesktopLyricsEnabledToggle", "DesktopLyricsLockedToggle", "DesktopLyricsLineRadioButtons",
             "DesktopLyricsTranslationToggle", "DesktopLyricsDirectionRadioButtons", "DesktopLyricsAlignmentRadioButtons",
-            "DesktopLyricsPresetRadioButtons", "DesktopLyricsKaraokeToggle", "DesktopLyricsHighlightColorPicker",
+            "DesktopLyricsPresetGridView", "DesktopLyricsKaraokeToggle", "DesktopLyricsHighlightColorPicker",
             "DesktopLyricsFontSlider", "DesktopLyricsFontNumberBox", "DesktopLyricsFontWeightComboBox",
             "DesktopLyricsStrokeSlider", "DesktopLyricsStrokeColorPicker", "DesktopLyricsColorPicker",
             "DesktopLyricsBackgroundSlider", "DesktopLyricsPauseToggle", "DesktopLyricsResetButton", "DesktopLyricsPreviewImage" })
@@ -200,8 +200,8 @@ public sealed class SettingsLayoutTests
             FindNamedElement(document, "DesktopLyricsAlignmentRadioButtons")!.Elements().Select(element => element.Attribute("Tag")?.Value).ToArray());
         CollectionAssert.AreEqual(new[] { "Horizontal", "Vertical" },
             FindNamedElement(document, "DesktopLyricsDirectionRadioButtons")!.Elements().Select(element => element.Attribute("Tag")?.Value).ToArray());
-        CollectionAssert.AreEqual(new[] { "Blue", "Gold", "Purple", "Mint", "Custom" },
-            FindNamedElement(document, "DesktopLyricsPresetRadioButtons")!.Elements().Select(element => element.Attribute("Tag")?.Value).ToArray());
+        CollectionAssert.AreEqual(new[] { "Blue", "Gold", "Purple", "Mint" },
+            FindNamedElement(document, "DesktopLyricsPresetGridView")!.Elements().Select(element => element.Attribute("Tag")?.Value).ToArray());
         Assert.AreEqual("16", FindNamedElement(document, "DesktopLyricsFontSlider")!.Attribute("Minimum")?.Value);
         Assert.AreEqual("72", FindNamedElement(document, "DesktopLyricsFontSlider")!.Attribute("Maximum")?.Value);
         Assert.AreEqual("0", FindNamedElement(document, "DesktopLyricsStrokeSlider")!.Attribute("Minimum")?.Value);
