@@ -240,7 +240,7 @@ public sealed class SettingsLayoutTests
             sections.Select(section => section.Elements().First().Attribute("Text")?.Value).ToArray());
 
         AssertSectionRows(sections[0], "SilentStartupSettingsRow", "MinimizeToTraySettingsRow",
-            "LyricsCacheLocationSettingsRow", "LyricsCacheClearSettingsRow");
+            "LyricsCacheLocationSettingsRow", "LyricsCacheClearSettingsRow", "AppUpdateSettingsRow");
         AssertSectionRows(sections[3], "TaskbarWidgetSettingsRow", "TaskbarLyricsSettingsRow", "TaskbarMonitorSettingsRow");
         Assert.AreEqual("ComboBox", FindNamedElement(document, "TaskbarMonitorComboBox")?.Name.LocalName);
         Assert.IsTrue(FindNamedElement(document, "TaskbarMonitorComboBox")!.Ancestors().Contains(sections[3]));

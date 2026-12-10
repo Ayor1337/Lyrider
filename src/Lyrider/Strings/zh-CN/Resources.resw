@@ -121,6 +121,8 @@
   <data name="Main_127.Text" xml:space="preserve"><value>任务栏歌词</value></data>
   <data name="Main_128.Text" xml:space="preserve"><value>所在屏幕</value></data>
   <data name="Main_129.Text" xml:space="preserve"><value>其他屏幕需先在 Windows 任务栏设置中开启“在所有显示器上显示我的任务栏”；所选屏幕不可用时回到主屏幕</value></data>
+  <data name="Main_130.Text" xml:space="preserve"><value>软件更新</value></data>
+  <data name="Main_131.Content" xml:space="preserve"><value>检查更新</value></data>
   <data name="Main_121.AutomationProperties.Name" xml:space="preserve"><value>更多操作</value></data>
   <data name="Main_121.ToolTipService.ToolTip" xml:space="preserve"><value>更多操作</value></data>
   <data name="Main_122.Text" xml:space="preserve"><value>播放这首</value></data>

@@ -87,6 +87,9 @@ public sealed partial class MainWindow : Window
     private bool _isRunningConnectionAction;
     private bool _isRunningOnboardingAction;
     private bool _showAboutAfterMenuCloses;
+    private UpdateService? _updateService;
+    private AppUpdate? _availableUpdate;
+    private bool _isAppUpdateBusy;
     private DateTimeOffset? _startupLoadingStartedAt;
     private int _currentLyricIndex = -1;
     private int _commandFeedbackVersion;
@@ -290,7 +293,8 @@ public sealed partial class MainWindow : Window
             TaskbarLyricsScrollingSettingsRow, TaskbarFullscreenHandoffSettingsRow, ExitWithCiderSettingsRow,
             LeadingLyricCreditsSettingsRow,
             LyricsCacheLocationSettingsRow,
-            LyricsCacheClearSettingsRow })
+            LyricsCacheClearSettingsRow,
+            AppUpdateSettingsRow })
         {
             var stacked = RootGrid.ActualWidth < 720;
             row.ColumnDefinitions[0].Width = new GridLength(1, GridUnitType.Star);
@@ -1607,22 +1611,137 @@ public sealed partial class MainWindow : Window
             content);
     }
 
-    private static string GetAppVersion()
+    private static string GetAppVersion() => TryGetInstalledPackage(out var version, out _)
+        ? version.ToString()
+        : AppText.Get("开发版", "Development build");
+
+    /// <summary>以 MSIX 安装运行时返回包版本与架构；未打包的开发版返回 false。</summary>
+    private static bool TryGetInstalledPackage(out Version version, out string architecture)
     {
+        version = new Version(0, 0, 0, 0);
+        architecture = string.Empty;
         try
         {
             var package = Windows.ApplicationModel.Package.Current;
             if (!string.Equals(package.Id.Name, "Lyrider", StringComparison.Ordinal))
             {
-                return AppText.Get("开发版", "Development build");
+                return false;
             }
 
-            var version = package.Id.Version;
-            return $"{version.Major}.{version.Minor}.{version.Build}.{version.Revision}";
+            var packageVersion = package.Id.Version;
+            version = new Version(packageVersion.Major, packageVersion.Minor, packageVersion.Build, packageVersion.Revision);
+            architecture = package.Id.Architecture.ToString().ToLowerInvariant();
+            return true;
         }
         catch (Exception)
         {
-            return AppText.Get("开发版", "Development build");
+            return false;
+        }
+    }
+
+    private void UpdateAppUpdateStatus(string? message = null)
+    {
+        if (_isAppUpdateBusy)
+        {
+            return;
+        }
+
+        if (!TryGetInstalledPackage(out var current, out _))
+        {
+            AppUpdateStatusText.Text = AppText.Get(
+                "开发版不支持在线更新", "Online updates are unavailable in development builds");
+            AppUpdateButton.IsEnabled = false;
+            return;
+        }
+
+        AppUpdateButton.IsEnabled = true;
+        if (_availableUpdate is { } update)
+        {
+            AppUpdateStatusText.Text = message ?? AppText.Format(
+                "发现新版本 {0}，当前版本 {1}",
+                "Version {0} is available. Current version: {1}",
+                update.Version.ToString(3), current.ToString(3));
+            AppUpdateButton.Content = AppText.Get("下载并安装", "Download and install");
+        }
+        else
+        {
+            AppUpdateStatusText.Text = message ?? AppText.Format(
+                "当前版本 {0}", "Current version: {0}", current.ToString(3));
+            AppUpdateButton.Content = AppText.Get("检查更新", "Check for updates");
+        }
+    }
+
+    private async void AppUpdateButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_isAppUpdateBusy || !TryGetInstalledPackage(out var current, out var architecture))
+        {
+            return;
+        }
+
+        var cancellationToken = _lifetimeCancellation.Token;
+        _updateService ??= new UpdateService(current.ToString(3));
+        _isAppUpdateBusy = true;
+        AppUpdateButton.IsEnabled = false;
+        string? message = null;
+        try
+        {
+            if (_availableUpdate is not { } update)
+            {
+                AppUpdateStatusText.Text = AppText.Get("正在检查更新…", "Checking for updates…");
+                try
+                {
+                    _availableUpdate = await _updateService.CheckAsync(current, architecture, cancellationToken);
+                    if (_availableUpdate is null)
+                    {
+                        message = AppText.Format(
+                            "已是最新版本 {0}", "You're up to date: {0}", current.ToString(3));
+                    }
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+                {
+                    message = AppText.Get(
+                        "检查更新失败，请检查网络后重试",
+                        "Couldn't check for updates. Check your network and try again");
+                }
+
+                return;
+            }
+
+            AppUpdateStatusText.Text = AppText.Format(
+                "正在下载 {0}…", "Downloading {0}…", update.Version.ToString(3));
+            var progress = new Progress<double>(value => AppUpdateStatusText.Text = AppText.Format(
+                "正在下载 {0}… {1:0}%", "Downloading {0}… {1:0}%", update.Version.ToString(3), value * 100));
+            try
+            {
+                // 包内的 %TEMP% 写入可能被重定向到包私有位置，App Installer 看不到；
+                // TemporaryFolder 是真实路径，外部进程可以直接打开。
+                var directory = Path.Combine(
+                    Windows.Storage.ApplicationData.Current.TemporaryFolder.Path, "updates");
+                var packagePath = await _updateService.DownloadAsync(update, directory, progress, cancellationToken);
+                Process.Start(new ProcessStartInfo(packagePath) { UseShellExecute = true });
+                message = AppText.Get(
+                    "已打开安装程序，按提示完成更新；安装时 Lyrider 会自动关闭",
+                    "The installer is open. Follow its prompts; Lyrider closes during the update");
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+            {
+                message = AppText.Get(
+                    "下载或打开安装包失败，请稍后重试",
+                    "Couldn't download or open the update package. Try again later");
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // 窗口正在关闭。
+            return;
+        }
+        finally
+        {
+            _isAppUpdateBusy = false;
+            if (!cancellationToken.IsCancellationRequested)
+            {
+                UpdateAppUpdateStatus(message);
+            }
         }
     }
 
@@ -2699,6 +2818,7 @@ public sealed partial class MainWindow : Window
         _lyricsCacheDirectoryDraft = _settings.LyricsCacheDirectory;
         UpdateLyricsCacheDirectoryText();
         _ = UpdateLyricsCacheSizeAsync();
+        UpdateAppUpdateStatus();
         ConnectionTestInfoBar.IsOpen = false;
     }
 
@@ -3069,5 +3189,6 @@ public sealed partial class MainWindow : Window
         _lifetimeCancellation.Dispose();
         _lyricsService.Dispose();
         _ciderService.Dispose();
+        _updateService?.Dispose();
     }
 }
