@@ -121,6 +121,8 @@
   <data name="Main_127.Text" xml:space="preserve"><value>Taskbar lyrics</value></data>
   <data name="Main_128.Text" xml:space="preserve"><value>Display</value></data>
   <data name="Main_129.Text" xml:space="preserve"><value>To use another display, turn on "Show my taskbar on all displays" in the Windows taskbar settings. Falls back to the primary display when the chosen one is unavailable</value></data>
+  <data name="Main_130.Text" xml:space="preserve"><value>Software update</value></data>
+  <data name="Main_131.Content" xml:space="preserve"><value>Check for updates</value></data>
   <data name="Main_121.AutomationProperties.Name" xml:space="preserve"><value>More options</value></data>
   <data name="Main_121.ToolTipService.ToolTip" xml:space="preserve"><value>More options</value></data>
   <data name="Main_122.Text" xml:space="preserve"><value>Play this song</value></data>
