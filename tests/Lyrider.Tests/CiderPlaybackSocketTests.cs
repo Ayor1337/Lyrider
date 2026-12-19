@@ -1,3 +1,7 @@
+using System.Net;
+using System.Net.Sockets;
+using System.Net.WebSockets;
+using System.Text;
 using Lyrider.Services;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -51,6 +55,59 @@ public sealed class CiderPlaybackSocketTests
         Assert.AreEqual(TimeSpan.Zero, new PlaybackTimeSample(70, 391, true, 0).AgeAt(1_000_000));
         Assert.AreEqual(TimeSpan.Zero, new PlaybackTimeSample(70, 391, true, 1_000_100).AgeAt(1_000_000));
         Assert.AreEqual(TimeSpan.Zero, new PlaybackTimeSample(70, 391, true, 1_000_000).AgeAt(1_005_000));
+    }
+
+    [DataTestMethod]
+    [DataRow(null, "40")]
+    [DataRow(" ", "40")]
+    [DataRow("test-token", "40{\"token\":\"test-token\"}")]
+    public void ConnectPacket_Token_IsSentAsConnectAuth(string? token, string expected)
+    {
+        Assert.AreEqual(expected, CiderPlaybackSocket.ConnectPacket(token));
+    }
+
+    [TestMethod]
+    [Timeout(15_000)]
+    public async Task Reconnect_AfterTokenChange_JoinsAgainWithNewToken()
+    {
+        var address = new Uri($"http://localhost:{FreePort()}/");
+        using var listener = new HttpListener();
+        listener.Prefixes.Add(address.AbsoluteUri);
+        listener.Start();
+        string? token = null;
+        using var socket = new CiderPlaybackSocket();
+        socket.Start(() => address, () => token);
+
+        using var first = await AcceptAsync(listener);
+        Assert.AreEqual("40", await ReadConnectPacketAsync(first));
+
+        token = "test-token";
+        socket.Reconnect();
+
+        using var second = await AcceptAsync(listener);
+        Assert.AreEqual("40{\"token\":\"test-token\"}", await ReadConnectPacketAsync(second));
+    }
+
+    private static int FreePort()
+    {
+        using var probe = new TcpListener(IPAddress.Loopback, 0);
+        probe.Start();
+        return ((IPEndPoint)probe.LocalEndpoint).Port;
+    }
+
+    private static async Task<WebSocket> AcceptAsync(HttpListener listener)
+    {
+        var context = await listener.GetContextAsync();
+        return (await context.AcceptWebSocketAsync(null)).WebSocket;
+    }
+
+    private static async Task<string> ReadConnectPacketAsync(WebSocket server)
+    {
+        await server.SendAsync(
+            Encoding.UTF8.GetBytes("0{\"sid\":\"x\"}"), WebSocketMessageType.Text, true, CancellationToken.None);
+        var buffer = new byte[256];
+        var result = await server.ReceiveAsync(buffer, CancellationToken.None);
+        return Encoding.UTF8.GetString(buffer, 0, result.Count);
     }
 
     [TestMethod]

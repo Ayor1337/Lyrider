@@ -11,25 +11,27 @@ function launchLyrider() {
         return;
     }
 
-    // Cider 4's WebView2 host object; OpenInBrowser shell-executes the URI it is given.
-    const windowControls = window.chrome?.webview?.hostObjects?.windowControls;
-    if (!windowControls?.OpenInBrowser) {
-        console.warn("[Lyrider Launcher] Cider host bridge is unavailable; Lyrider was not started.");
+    if (!window.chrome?.webview) {
+        console.warn("[Lyrider Launcher] Not running in Cider for Windows; Lyrider was not started.");
         return;
     }
 
     sessionStorage.setItem(launchedKey, "true");
-    Promise.resolve(windowControls.OpenInBrowser(launchUri)).catch(error => {
-        sessionStorage.removeItem(launchedKey);
-        console.error("[Lyrider Launcher] Could not start Lyrider.", error);
-    });
+
+    // Since 4.1, Cider's OpenInBrowser host call silently drops anything but http(s), so let
+    // WebView2 open the protocol. It asks the user first. A hidden frame keeps Cider's own page
+    // from navigating; it stays in place because the prompt belongs to it.
+    const frame = document.createElement("iframe");
+    frame.hidden = true;
+    frame.src = launchUri;
+    document.body.append(frame);
 }
 
 export default {
     name: "Lyrider Launcher",
     identifier,
     description: "Starts Lyrider when Cider starts.",
-    version: "1.0.0",
+    version: "1.1.0",
     pluginKitVersion: "1.0.0",
     setup() {
         launchLyrider();

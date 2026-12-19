@@ -43,12 +43,13 @@ public sealed class CiderPlaybackSocket : IDisposable
     private const string TimeEventType = "playbackStatus.playbackTimeDidChange";
     private static readonly TimeSpan ReconnectDelay = TimeSpan.FromSeconds(5);
     private readonly CancellationTokenSource _cancellation = new();
+    private CancellationTokenSource? _connection;
     private bool _started;
 
     /// <summary>Raised on a background thread.</summary>
     public event Action<PlaybackTimeSample>? TimeChanged;
 
-    public void Start(Func<Uri> baseAddress)
+    public void Start(Func<Uri> baseAddress, Func<string?> appToken)
     {
         if (_started)
         {
@@ -56,8 +57,11 @@ public sealed class CiderPlaybackSocket : IDisposable
         }
 
         _started = true;
-        _ = Task.Run(() => RunAsync(baseAddress, _cancellation.Token));
+        _ = Task.Run(() => RunAsync(baseAddress, appToken, _cancellation.Token));
     }
+
+    /// <summary>Drops the current connection so the next one uses the latest address and token.</summary>
+    public void Reconnect() => Volatile.Read(ref _connection)?.Cancel();
 
     // The source is only cancelled, not disposed: the receive loop may still observe it.
     public void Dispose() => _cancellation.Cancel();
@@ -71,6 +75,16 @@ public sealed class CiderPlaybackSocket : IDisposable
         };
         return builder.Uri;
     }
+
+    /// <summary>
+    /// Joins the default Socket.IO namespace. Since 4.1, Cider pushes playback events to
+    /// connections from other machines only when they present a token with the playback scope;
+    /// local connections need none.
+    /// </summary>
+    internal static string ConnectPacket(string? appToken) =>
+        string.IsNullOrWhiteSpace(appToken)
+            ? "40"
+            : "40" + JsonSerializer.Serialize(new { token = appToken });
 
     internal static bool TryParseTimeEvent(string frame, out PlaybackTimeSample sample)
     {
@@ -124,19 +138,29 @@ public sealed class CiderPlaybackSocket : IDisposable
             double.IsFinite(value);
     }
 
-    private async Task RunAsync(Func<Uri> baseAddress, CancellationToken cancellationToken)
+    private async Task RunAsync(
+        Func<Uri> baseAddress,
+        Func<string?> appToken,
+        CancellationToken cancellationToken)
     {
         while (!cancellationToken.IsCancellationRequested)
         {
+            // Like _cancellation, only cancelled, not disposed: Reconnect may still hold it.
+            var connection = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            Volatile.Write(ref _connection, connection);
             try
             {
                 using var socket = new ClientWebSocket();
-                await socket.ConnectAsync(SocketUri(baseAddress()), cancellationToken);
-                await ReceiveAsync(socket, cancellationToken);
+                await socket.ConnectAsync(SocketUri(baseAddress()), connection.Token);
+                await ReceiveAsync(socket, ConnectPacket(appToken()), connection.Token);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
                 return;
+            }
+            catch (OperationCanceledException) when (connection.IsCancellationRequested)
+            {
+                continue;
             }
             catch (Exception)
             {
@@ -154,7 +178,10 @@ public sealed class CiderPlaybackSocket : IDisposable
         }
     }
 
-    private async Task ReceiveAsync(ClientWebSocket socket, CancellationToken cancellationToken)
+    private async Task ReceiveAsync(
+        ClientWebSocket socket,
+        string connectPacket,
+        CancellationToken cancellationToken)
     {
         var buffer = new byte[16 * 1024];
         using var message = new MemoryStream();
@@ -183,8 +210,8 @@ public sealed class CiderPlaybackSocket : IDisposable
             switch (frame)
             {
                 case ['0', ..]:
-                    // Engine.IO open: join the default Socket.IO namespace.
-                    await SendAsync(socket, "40", cancellationToken);
+                    // Engine.IO open.
+                    await SendAsync(socket, connectPacket, cancellationToken);
                     break;
                 case "2":
                     await SendAsync(socket, "3", cancellationToken);
