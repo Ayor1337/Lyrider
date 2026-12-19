@@ -46,7 +46,7 @@ Lyrider 是一个用于 [Cider](https://cider.sh) 的歌词显示工具，**仅�
 
 ### 准备 Cider
 
-安装并启动 [Cider](https://cider.sh)，然后在 Cider 设置中启用 Local API。Lyrider 默认连接 `http://localhost:10767/`；如果 Local API 开启了认证，还需要在 Lyrider 首次启动引导或设置页中填写 Cider 生成的 App Token。
+安装并启动 [Cider](https://cider.sh)，然后在 Cider 设置中启用 Local API。Lyrider 默认连接 `http://localhost:10767/`；如果 Local API 开启了认证，还需要在 Lyrider 首次启动引导或设置页中填写 Cider 生成的 App Token，并确保该 Token 具有播放（`playback`）和歌词（`lyrics`）权限。
 
 ### 歌词源与翻译
 
@@ -91,10 +91,13 @@ Add-AppxPackage $package.FullName
 
 ### 随 Cider 启动 Lyrider
 
-可选的 Cider 插件会在 Cider 启动时自动启动 Lyrider。它需要 Cider 4 和 MSIX 版 Lyrider（插件通过 MSIX 注册的 `lyrider:` 协议启动 Lyrider）；Lyrider 已在运行时不会再开第二个。
+可选的 Cider 插件会在 Cider 启动时自动启动 Lyrider。它需要 Cider 4.1 或更高版本，以及 MSIX 版 Lyrider（插件通过 MSIX 注册的 `lyrider:` 协议启动 Lyrider）；Lyrider 已在运行时不会再开第二个。
 
 1. 从同一 Release 下载 `Lyrider-Cider-Plugin_<版本>.zip`，把其中的 `plugin.yml` 和 `plugin.js` 解压到 `%APPDATA%\sh.cider.dotnet\plugins\io.github.ayor1337.lyrider-launcher\`。在源码目录中也可以直接运行 `.\scripts\package-cider-plugin.ps1 -Install`。
 2. 重启 Cider，在 设置 > 扩展 > 插件 中启用 **Lyrider Launcher**。
+3. 启用后会弹窗询问是否允许打开 Lyrider，同意后才会启动；如果弹窗提供“始终允许”，勾选后不再询问。
+
+从 1.0.0 升级：Cider 4.1 起不再允许插件直接打开 `lyrider:` 协议，旧版插件会静默失效，请用新版文件覆盖后重启 Cider。
 
 如果还想在 Cider 退出时一起关闭 Lyrider，在 Lyrider 设置的「实验」分区打开「随 Cider 退出」。
 

@@ -187,7 +187,7 @@ public sealed partial class MainWindow : Window
         _lyricTimer.Tick += LyricTimer_Tick;
         _ciderExitTimer.Tick += CiderExitTimer_Tick;
         _playbackSocket.TimeChanged += PlaybackSocket_TimeChanged;
-        _playbackSocket.Start(() => _ciderService.BaseAddress);
+        _playbackSocket.Start(() => _ciderService.BaseAddress, () => _appToken);
         Closed += MainWindow_Closed;
         Activated += MainWindow_Activated;
         _isInitialized = true;
@@ -2302,6 +2302,7 @@ public sealed partial class MainWindow : Window
 
             _ciderService.TryUpdateBaseAddress(apiBaseUrl);
             _appToken = token;
+            _playbackSocket.Reconnect();
             LoadSettingsControls();
             await FinishOnboardingAsync();
         }
@@ -2624,6 +2625,7 @@ public sealed partial class MainWindow : Window
 
         _ciderService.TryUpdateBaseAddress(apiBaseUrl);
         _appToken = token;
+        _playbackSocket.Reconnect();
         _connectionStatus.Reset();
         UpdateConnectionState();
         _nextTrackLyricsPreloader.Clear();
