@@ -95,7 +95,8 @@
             Background="#01FFFFFF"
             CornerRadius="6"
             MouseEnter="RootBorder_MouseEnter"
-            MouseLeave="RootBorder_MouseLeave">
+            MouseLeave="RootBorder_MouseLeave"
+            MouseLeftButtonDown="RootBorder_MouseLeftButtonDown">
             <Grid Margin="2,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition x:Name="ArtworkColumn" Width="40" />

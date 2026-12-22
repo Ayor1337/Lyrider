@@ -99,6 +99,8 @@ public partial class TaskbarWidgetWindow : Window
 
     public event Action<TaskbarPlaybackCommand>? CommandRequested;
 
+    public event Action? OpenCiderRequested;
+
     public nint Handle => new WindowInteropHelper(this).Handle;
 
     /// <summary>
@@ -872,6 +874,15 @@ public partial class TaskbarWidgetWindow : Window
         AnimatePanel(ControlsPanel, 0, 2, 100);
         AnimatePanel(InfoPanel, 1, 0, 167);
         SetRootBackground(_idleBackgroundColor, animate: true);
+    }
+
+    // The playback buttons handle their own clicks, so quick presses on them never get here.
+    private void RootBorder_MouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (e.ClickCount == 2 && _state.IsAvailable)
+        {
+            OpenCiderRequested?.Invoke();
+        }
     }
 
     private void TextViewport_SizeChanged(object sender, SizeChangedEventArgs e)

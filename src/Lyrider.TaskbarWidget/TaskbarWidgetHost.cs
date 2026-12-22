@@ -27,6 +27,9 @@ public sealed class TaskbarWidgetHost : IDisposable
 
     public event Action<TaskbarPlaybackCommand>? CommandRequested;
 
+    /// <summary>Raised on the widget's thread when the user double-clicks outside the buttons.</summary>
+    public event Action? OpenCiderRequested;
+
     public bool IsSupported => OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000);
 
     /// <summary>任务栏封面的磁盘缓存；在 <see cref="Start"/> 之前设置，之后新建的窗口才会用上。</summary>
@@ -291,6 +294,7 @@ public sealed class TaskbarWidgetHost : IDisposable
                 _window.SetFullscreenHandoff(GetFullscreenHandoff());
                 _window.SetPreferredMonitor(GetPreferredMonitor());
                 _window.CommandRequested += Window_CommandRequested;
+                _window.OpenCiderRequested += Window_OpenCiderRequested;
                 _window.Closed += Window_Closed;
                 _window.Show();
             }
@@ -320,6 +324,7 @@ public sealed class TaskbarWidgetHost : IDisposable
         var window = _window;
         _window = null;
         window.CommandRequested -= Window_CommandRequested;
+        window.OpenCiderRequested -= Window_OpenCiderRequested;
         window.Closed -= Window_Closed;
         try
         {
@@ -407,6 +412,18 @@ public sealed class TaskbarWidgetHost : IDisposable
         catch (Exception)
         {
             // The taskbar UI must not terminate the WPF dispatcher when a consumer is shutting down.
+        }
+    }
+
+    private void Window_OpenCiderRequested()
+    {
+        try
+        {
+            OpenCiderRequested?.Invoke();
+        }
+        catch (Exception)
+        {
+            // Same as above: a consumer that is shutting down must not end the WPF dispatcher.
         }
     }
 

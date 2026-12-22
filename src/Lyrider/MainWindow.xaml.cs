@@ -176,6 +176,7 @@ public sealed partial class MainWindow : Window
         UiMotion.AttachPointerScale(LyricsViewButton, 1.04f, 0.94f);
         UiMotion.AttachPointerScale(AppMenuButton, 1.04f, 0.94f);
         _taskbarWidgetHost.CommandRequested += TaskbarWidgetHost_CommandRequested;
+        _taskbarWidgetHost.OpenCiderRequested += TaskbarWidgetHost_OpenCiderRequested;
         LoadSavedSecrets();
         ApplyToggleSwitchLabels();
         LoadSettingsControls();
@@ -1935,6 +1936,24 @@ public sealed partial class MainWindow : Window
         DispatcherQueue.TryEnqueue(async () => await RunTaskbarPlaybackCommandAsync(command));
     }
 
+    private void TaskbarWidgetHost_OpenCiderRequested() => DispatcherQueue.TryEnqueue(OpenCider);
+
+    /// <summary>
+    /// Opens Cider through its own protocol. A running Cider restores its window from the
+    /// background, minimized or in the tray; the bare address does not affect playback.
+    /// </summary>
+    private void OpenCider()
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo("cider://") { UseShellExecute = true })?.Dispose();
+        }
+        catch (Exception)
+        {
+            ReportCommandRejected(AppText.Get("无法打开 Cider", "Could not open Cider"));
+        }
+    }
+
     private async Task RunTaskbarPlaybackCommandAsync(TaskbarPlaybackCommand command)
     {
         if (_isRunningTaskbarCommand)
@@ -3170,6 +3189,7 @@ public sealed partial class MainWindow : Window
         _playbackSocket.TimeChanged -= PlaybackSocket_TimeChanged;
         _playbackSocket.Dispose();
         _taskbarWidgetHost.CommandRequested -= TaskbarWidgetHost_CommandRequested;
+        _taskbarWidgetHost.OpenCiderRequested -= TaskbarWidgetHost_OpenCiderRequested;
         _taskbarWidgetHost.Dispose();
         _desktopLyricsHost.CommandRequested -= DesktopLyrics_CommandRequested;
         _desktopLyricsHost.PositionChanged -= DesktopLyrics_PositionChanged;

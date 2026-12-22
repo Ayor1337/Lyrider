@@ -7,7 +7,7 @@ Lyrider is a lyrics display companion for [Cider](https://cider.sh). **Windows 1
 ## Features
 
 - A simple playback queue
-- Lyrics and track information on the Windows taskbar
+- Lyrics and track information on the Windows taskbar; double-click the artwork or anywhere outside the buttons to open the Cider window
 - Transparent desktop lyrics with translations, moving and resizing, click-through locking, and tray controls
 - Low-latency lyric transitions driven by a locally synchronized playback clock
 - Preferred lyrics source selection with automatic fallback across Cider, NetEase Cloud Music, QQ Music, Musixmatch, and LRCLIB
