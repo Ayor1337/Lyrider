@@ -868,7 +868,7 @@ public sealed partial class MainWindow : Window
     {
         var state = RepeatPresentation.ForMode(repeatMode);
         RepeatIcon.Opacity = state.IconOpacity;
-        RepeatOneBadge.Visibility = state.ShowOneBadge ? Visibility.Visible : Visibility.Collapsed;
+        RepeatIcon.Glyph = state.Glyph;
         ToolTipService.SetToolTip(RepeatButton, state.Label);
         AutomationProperties.SetName(RepeatButton, state.Label);
     }

@@ -31,6 +31,6 @@
                 </ControlTemplate.Triggers>
             </ControlTemplate>
         </Button.Template>
-        <TextBlock FontFamily="Segoe Fluent Icons" FontSize="14" Text="&#xE785;" IsHitTestVisible="False" />
+        <TextBlock FontFamily="./Assets/#Lyrider Icons" FontSize="14" Text="&#xE785;" IsHitTestVisible="False" />
     </Button>
 </Window>

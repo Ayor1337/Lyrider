@@ -8,13 +8,13 @@ namespace Lyrider.Tests;
 public sealed class RepeatPresentationTests
 {
     [TestMethod]
-    [DataRow(0, "循环：关闭", false, 0.55)]
-    [DataRow(1, "循环：单曲循环", true, 1.0)]
-    [DataRow(2, "循环：列表循环", false, 1.0)]
+    [DataRow(0, "循环：关闭", "\uE8EE", 0.55)]
+    [DataRow(1, "循环：单曲循环", "\uE8ED", 1.0)]
+    [DataRow(2, "循环：列表循环", "\uE8EE", 1.0)]
     public void ForMode_KnownMode_ReturnsDistinctPresentation(
         int mode,
         string label,
-        bool showOneBadge,
+        string glyph,
         double iconOpacity)
     {
         var previousCulture = CultureInfo.CurrentUICulture;
@@ -30,7 +30,7 @@ public sealed class RepeatPresentationTests
         }
 
         Assert.AreEqual(label, result.Label);
-        Assert.AreEqual(showOneBadge, result.ShowOneBadge);
+        Assert.AreEqual(glyph, result.Glyph);
         Assert.AreEqual(iconOpacity, result.IconOpacity);
     }
 

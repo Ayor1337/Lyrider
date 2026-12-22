@@ -115,7 +115,7 @@
                         x:Name="ArtworkPlaceholder"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
-                        FontFamily="Segoe Fluent Icons"
+                        FontFamily="./Assets/#Lyrider Icons"
                         FontSize="20"
                         Text="&#xE8D6;" />
                     <!-- Holds the previous cover while it fades out over the new one. -->
@@ -249,21 +249,21 @@
                         Click="PreviousButton_Click"
                         Style="{StaticResource PlaybackButtonStyle}"
                         ToolTip="上一首">
-                        <TextBlock FontFamily="Segoe Fluent Icons" FontSize="16" Text="&#xE892;" />
+                        <TextBlock FontFamily="./Assets/#Lyrider Icons" FontSize="16" Text="&#xE892;" />
                     </Button>
                     <Button x:Uid="Taskbar_002"
                         x:Name="PlayPauseButton"
                         Click="PlayPauseButton_Click"
                         Style="{StaticResource PlaybackButtonStyle}"
                         ToolTip="播放/暂停">
-                        <TextBlock x:Name="PlayPauseIcon" FontFamily="Segoe Fluent Icons" FontSize="16" Text="&#xE769;" />
+                        <TextBlock x:Name="PlayPauseIcon" FontFamily="./Assets/#Lyrider Icons" FontSize="16" Text="&#xE769;" />
                     </Button>
                     <Button x:Uid="Taskbar_003"
                         x:Name="NextButton"
                         Click="NextButton_Click"
                         Style="{StaticResource PlaybackButtonStyle}"
                         ToolTip="下一首">
-                        <TextBlock FontFamily="Segoe Fluent Icons" FontSize="16" Text="&#xE893;" />
+                        <TextBlock FontFamily="./Assets/#Lyrider Icons" FontSize="16" Text="&#xE893;" />
                     </Button>
                 </StackPanel>
             </Grid>

@@ -168,33 +168,33 @@
                 AutomationProperties.Name="应用菜单"
                 Style="{StaticResource TitleBarButtonStyle}"
                 ToolTipService.ToolTip="应用菜单">
-                <FontIcon FontSize="16" Glyph="&#xE712;" />
+                <FontIcon FontFamily="{StaticResource LyriderIconFontFamily}" FontSize="16" Glyph="&#xE712;" />
                 <Button.Flyout>
                     <MenuFlyout Closed="AppMenuFlyout_Closed" Placement="BottomEdgeAlignedLeft">
                         <MenuFlyoutItem x:Uid="Main_003" Click="MenuQueueItem_Click" Text="播放队列">
                             <MenuFlyoutItem.Icon>
-                                <FontIcon Glyph="&#xE8FD;" />
+                                <FontIcon FontFamily="{StaticResource LyriderIconFontFamily}" Glyph="&#xE8FD;" />
                             </MenuFlyoutItem.Icon>
                         </MenuFlyoutItem>
                         <MenuFlyoutItem x:Uid="Main_004" Click="MenuLyricsItem_Click" Text="歌词">
                             <MenuFlyoutItem.Icon>
-                                <FontIcon Glyph="&#xE8D2;" />
+                                <FontIcon FontFamily="{StaticResource LyriderIconFontFamily}" Glyph="&#xF8E0;" />
                             </MenuFlyoutItem.Icon>
                         </MenuFlyoutItem>
                         <MenuFlyoutItem x:Uid="Main_005" Click="MenuSettingsItem_Click" Text="设置">
                             <MenuFlyoutItem.Icon>
-                                <FontIcon Glyph="&#xE713;" />
+                                <FontIcon FontFamily="{StaticResource LyriderIconFontFamily}" Glyph="&#xE713;" />
                             </MenuFlyoutItem.Icon>
                         </MenuFlyoutItem>
                         <MenuFlyoutItem x:Uid="Main_092" Click="AboutMenuItem_Click" Text="关于 Lyrider">
                             <MenuFlyoutItem.Icon>
-                                <FontIcon Glyph="&#xE946;" />
+                                <FontIcon FontFamily="{StaticResource LyriderIconFontFamily}" Glyph="&#xE946;" />
                             </MenuFlyoutItem.Icon>
                         </MenuFlyoutItem>
                         <MenuFlyoutSeparator />
                         <MenuFlyoutItem x:Uid="Main_006" Click="ExitMenuItem_Click" Text="退出 Lyrider">
                             <MenuFlyoutItem.Icon>
-                                <FontIcon Glyph="&#xE8BB;" />
+                                <FontIcon FontFamily="{StaticResource LyriderIconFontFamily}" Glyph="&#xE711;" />
                             </MenuFlyoutItem.Icon>
                         </MenuFlyoutItem>
                     </MenuFlyout>
@@ -264,11 +264,12 @@
                     CornerRadius="14">
                     <Grid>
                         <FontIcon
+                            FontFamily="{StaticResource LyriderIconFontFamily}"
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center"
                             FontSize="72"
                             Foreground="{ThemeResource MutedTextBrush}"
-                            Glyph="&#xE93C;" />
+                            Glyph="&#xE8D6;" />
                         <Image
                             x:Name="ArtworkImage"
                             Stretch="UniformToFill" />
@@ -388,14 +389,14 @@
                         Click="ShuffleButton_Click"
                         Style="{StaticResource PlaybackButtonStyle}"
                         ToolTipService.ToolTip="随机播放">
-                        <FontIcon FontSize="21" Glyph="&#xE8B1;" />
+                        <FontIcon FontFamily="{StaticResource LyriderIconFontFamily}" FontSize="21" Glyph="&#xE8B1;" />
                     </Button>
                     <Button x:Uid="Main_011"
                         AutomationProperties.Name="上一首"
                         Click="PreviousButton_Click"
                         Style="{StaticResource PlaybackButtonStyle}"
                         ToolTipService.ToolTip="上一首">
-                        <FontIcon FontSize="25" Glyph="&#xE892;" />
+                        <FontIcon FontFamily="{StaticResource LyriderIconFontFamily}" FontSize="25" Glyph="&#xE892;" />
                     </Button>
                     <Button x:Uid="Main_012"
                         AutomationProperties.Name="播放或暂停"
@@ -403,46 +404,26 @@
                         Click="PlayPauseButton_Click"
                         Style="{StaticResource PrimaryPlaybackButtonStyle}"
                         ToolTipService.ToolTip="播放或暂停">
-                        <FontIcon x:Name="PlayPauseIcon" FontSize="26" Glyph="&#xE768;" />
+                        <FontIcon x:Name="PlayPauseIcon" FontFamily="{StaticResource LyriderIconFontFamily}" FontSize="26" Glyph="&#xE768;" />
                     </Button>
                     <Button x:Uid="Main_013"
                         AutomationProperties.Name="下一首"
                         Click="NextButton_Click"
                         Style="{StaticResource PlaybackButtonStyle}"
                         ToolTipService.ToolTip="下一首">
-                        <FontIcon FontSize="25" Glyph="&#xE893;" />
+                        <FontIcon FontFamily="{StaticResource LyriderIconFontFamily}" FontSize="25" Glyph="&#xE893;" />
                     </Button>
                     <Button x:Uid="Main_014"
                         x:Name="RepeatButton"
                         Click="RepeatButton_Click"
                         Style="{StaticResource PlaybackButtonStyle}"
                         ToolTipService.ToolTip="循环：关闭">
-                        <Grid Width="26" Height="26">
-                            <FontIcon
-                                x:Name="RepeatIcon"
-                                HorizontalAlignment="Center"
-                                VerticalAlignment="Center"
-                                FontSize="21"
-                                Glyph="&#xE8EE;"
-                                Opacity="0.55" />
-                            <Border
-                                x:Name="RepeatOneBadge"
-                                Width="13"
-                                Height="13"
-                                HorizontalAlignment="Right"
-                                VerticalAlignment="Bottom"
-                                Background="{ThemeResource AccentFillColorDefaultBrush}"
-                                CornerRadius="7"
-                                Visibility="Collapsed">
-                                <TextBlock
-                                    HorizontalAlignment="Center"
-                                    VerticalAlignment="Center"
-                                    FontSize="9"
-                                    FontWeight="Bold"
-                                    Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
-                                    Text="1" />
-                            </Border>
-                        </Grid>
+                        <FontIcon
+                            x:Name="RepeatIcon"
+                            FontFamily="{StaticResource LyriderIconFontFamily}"
+                            FontSize="21"
+                            Glyph="&#xE8EE;"
+                            Opacity="0.55" />
                     </Button>
                 </StackPanel>
 
@@ -502,6 +483,7 @@
                                                     IsHitTestVisible="False"
                                                     Opacity="0">
                                                     <FontIcon
+                                                        FontFamily="{StaticResource LyriderIconFontFamily}"
                                                         FontSize="18"
                                                         Foreground="White"
                                                         Glyph="&#xE768;" />
@@ -535,14 +517,16 @@
                                             Opacity="{x:Bind ContentOpacity, Mode=OneWay}"
                                             ToolTipService.ToolTip="{x:Bind LyricsKindText}">
                                             <FontIcon
+                                                FontFamily="{StaticResource LyriderIconFontFamily}"
                                                 FontSize="14"
                                                 Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                                                Glyph="&#xE8D2;"
+                                                Glyph="&#xF8E1;"
                                                 Visibility="{x:Bind HasTimeSyncedLyrics}" />
                                             <FontIcon
+                                                FontFamily="{StaticResource LyriderIconFontFamily}"
                                                 FontSize="14"
                                                 Foreground="{ThemeResource MutedTextBrush}"
-                                                Glyph="&#xE8D2;"
+                                                Glyph="&#xF8E2;"
                                                 Visibility="{x:Bind HasPlainLyricsOnly}" />
                                         </Grid>
                                         <TextBlock
@@ -567,7 +551,7 @@
                                             LostFocus="QueueRowMoreButton_LostFocus"
                                             Opacity="0"
                                             ToolTipService.ToolTip="更多操作">
-                                            <FontIcon FontSize="16" Glyph="&#xE712;" />
+                                            <FontIcon FontFamily="{StaticResource LyriderIconFontFamily}" FontSize="16" Glyph="&#xE712;" />
                                             <Button.Flyout>
                                                 <MenuFlyout>
                                                     <MenuFlyoutItem x:Uid="Main_122"
@@ -575,7 +559,7 @@
                                                         Tag="{x:Bind}"
                                                         Text="播放这首">
                                                         <MenuFlyoutItem.Icon>
-                                                            <FontIcon Glyph="&#xE768;" />
+                                                            <FontIcon FontFamily="{StaticResource LyriderIconFontFamily}" Glyph="&#xE768;" />
                                                         </MenuFlyoutItem.Icon>
                                                     </MenuFlyoutItem>
                                                     <MenuFlyoutItem x:Uid="Main_123"
@@ -583,7 +567,7 @@
                                                         Tag="{x:Bind}"
                                                         Text="复制歌名和歌手">
                                                         <MenuFlyoutItem.Icon>
-                                                            <FontIcon Glyph="&#xE8C8;" />
+                                                            <FontIcon FontFamily="{StaticResource LyriderIconFontFamily}" Glyph="&#xE8C8;" />
                                                         </MenuFlyoutItem.Icon>
                                                     </MenuFlyoutItem>
                                                 </MenuFlyout>
@@ -599,9 +583,10 @@
                             VerticalAlignment="Center"
                             Spacing="10">
                             <FontIcon
+                                FontFamily="{StaticResource LyriderIconFontFamily}"
                                 FontSize="32"
                                 Foreground="{ThemeResource MutedTextBrush}"
-                                Glyph="&#xE90B;" />
+                                Glyph="&#xE8FD;" />
                             <TextBlock x:Uid="Main_021"
                                 x:Name="EmptyQueueMessageText"
                                 MaxWidth="320"
@@ -631,9 +616,10 @@
                         VerticalAlignment="Center"
                         Spacing="12">
                         <FontIcon
+                            FontFamily="{StaticResource LyriderIconFontFamily}"
                             FontSize="36"
                             Foreground="{ThemeResource MutedTextBrush}"
-                            Glyph="&#xE8D2;" />
+                            Glyph="&#xF8E0;" />
                         <TextBlock x:Uid="Main_022"
                             FontSize="18"
                             Foreground="{ThemeResource MutedTextBrush}"
@@ -666,7 +652,7 @@
                                 CornerRadius="20"
                                 Style="{StaticResource IconButtonStyle}"
                                 ToolTipService.ToolTip="播放队列">
-                                <FontIcon FontSize="18" Glyph="&#xE8FD;" />
+                                <FontIcon FontFamily="{StaticResource LyriderIconFontFamily}" FontSize="18" Glyph="&#xE8FD;" />
                             </Button>
                             <Button x:Uid="Main_024"
                                 AutomationProperties.Name="歌词"
@@ -676,7 +662,7 @@
                                 CornerRadius="20"
                                 Style="{StaticResource IconButtonStyle}"
                                 ToolTipService.ToolTip="歌词">
-                                <FontIcon FontSize="18" Glyph="&#xE8D2;" />
+                                <FontIcon FontFamily="{StaticResource LyriderIconFontFamily}" FontSize="18" Glyph="&#xF8E0;" />
                             </Button>
                         </StackPanel>
                     </Grid>

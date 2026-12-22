@@ -29,5 +29,6 @@
 
   <ItemGroup>
     <Content Include="Assets\Lyrider.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\Lyrider.TaskbarWidget\Assets\LyriderIcons.ttf" Link="Assets\LyriderIcons.ttf" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
