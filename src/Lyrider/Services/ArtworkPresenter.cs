@@ -1,6 +1,5 @@
 using System.Net.Http;
 using System.Numerics;
-using Microsoft.Graphics.Canvas.Effects;
 using Microsoft.UI.Composition;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -8,26 +7,21 @@ using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Lyrider.TaskbarWidget;
-using Windows.Foundation;
+using Windows.Graphics.Imaging;
 
 namespace Lyrider.Services;
 
 /// <summary>
-/// Owns the foreground artwork and blurred composition backdrop, including one preloaded next
-/// artwork. Keeping both image pipelines here lets a track transition promote the exact decoded
-/// resources that were prepared from the queue instead of starting two new URI loads.
+/// Owns the foreground artwork and the gradient backdrop coloured from it, including one preloaded
+/// next artwork. Keeping both here lets a track transition promote the exact bitmap and palette that
+/// were prepared from the queue, and lets the two share a single download.
 /// The backdrop alternates between two layers so a track change cross-fades instead of cutting.
 /// </summary>
 public sealed class ArtworkPresenter : IDisposable
 {
-    private const string SourceParameter = "Backdrop";
-    private const string BlurEffectName = "Blur";
-    private const string BlurAmountProperty = BlurEffectName + ".BlurAmount";
-    private const float MaximumBlurAmount = 64;
     private const int CrossFadeMilliseconds = 600;
-    // The backdrop is stretched across the window and blurred, so a small decode looks the same
-    // and keeps the blur input cheap.
-    private static readonly Size BackdropDecodeSize = new(128, 128);
+    // Enough pixels to rank the cover's colours; more only slows the decode down.
+    private const uint PaletteDecodeSize = 48;
     private static readonly HttpClient ArtworkClient = new() { Timeout = TimeSpan.FromSeconds(15) };
 
     private readonly FrameworkElement _host;
@@ -40,15 +34,16 @@ public sealed class ArtworkPresenter : IDisposable
     private LoadedImageSurface? _surface;
     // The previous cover, still shown by the back layer while it fades out.
     private LoadedImageSurface? _fadingSurface;
+    private Task<ArtworkPalette?>? _palette;
+    private bool _light;
     private int _backdropVersion;
     private CancellationTokenSource? _bitmapLoadCancellation;
     private string? _artworkUrl;
     private BitmapImage? _nextBitmap;
-    private LoadedImageSurface? _nextSurface;
+    private Task<ArtworkPalette?>? _nextPalette;
     private CancellationTokenSource? _nextBitmapLoadCancellation;
     private string? _nextArtworkUrl;
     private bool _nextBitmapFailed;
-    private bool _nextSurfaceFailed;
     private bool _disposed;
 
     public ArtworkPresenter(
@@ -61,24 +56,14 @@ public sealed class ArtworkPresenter : IDisposable
         _cache = cache;
         var compositor = ElementCompositionPreview.GetElementVisual(host).Compositor;
 
-        var blur = new GaussianBlurEffect
-        {
-            Name = BlurEffectName,
-            BorderMode = EffectBorderMode.Hard,
-            Source = new CompositionEffectSourceParameter(SourceParameter)
-        };
-        var effectFactory = compositor.CreateEffectFactory(blur, [BlurAmountProperty]);
-        _backLayer = new BackdropLayer(compositor, effectFactory) { Opacity = 0 };
-        _frontLayer = new BackdropLayer(compositor, effectFactory);
+        _backLayer = new BackdropLayer(compositor) { Opacity = 0 };
+        _frontLayer = new BackdropLayer(compositor);
 
         _backdrop = compositor.CreateContainerVisual();
         _backdrop.RelativeSizeAdjustment = Vector2.One;
         _backdrop.Children.InsertAtTop(_backLayer.Visual);
         _backdrop.Children.InsertAtTop(_frontLayer.Visual);
         ElementCompositionPreview.SetElementChildVisual(host, _backdrop);
-
-        host.SizeChanged += Host_SizeChanged;
-        UpdateSurfaceAlignment();
     }
 
     public void PrepareNext(string? url)
@@ -116,29 +101,55 @@ public sealed class ArtworkPresenter : IDisposable
         };
         _nextBitmap = bitmap;
         _nextBitmapLoadCancellation = new CancellationTokenSource();
-        _ = LoadNextBitmapAsync(bitmap, artworkUri, _nextBitmapLoadCancellation.Token);
-
-        var surface = StartSurfaceLoad(artworkUri, ReadCached(artworkUri));
-        surface.LoadCompleted += (_, args) =>
-        {
-            if (ReferenceEquals(_nextSurface, surface) &&
-                args.Status != LoadedImageSourceLoadStatus.Success)
-            {
-                _nextSurfaceFailed = true;
-            }
-        };
-        _nextSurface = surface;
+        var token = _nextBitmapLoadCancellation.Token;
+        var download = DownloadAsync(artworkUri, token);
+        _ = LoadNextBitmapAsync(bitmap, artworkUri, download, token);
+        _nextPalette = LoadPaletteAsync(download);
     }
 
-    private async Task LoadNextBitmapAsync(BitmapImage bitmap, Uri uri, CancellationToken cancellationToken)
+    private Task<byte[]> DownloadAsync(Uri uri, CancellationToken cancellationToken) => _cache is null
+        ? ArtworkClient.GetByteArrayAsync(uri, cancellationToken)
+        : _cache.GetBytesAsync(uri, cancellationToken);
+
+    /// <summary>Null when the cover cannot be downloaded or decoded; never throws.</summary>
+    private static async Task<ArtworkPalette?> LoadPaletteAsync(Task<byte[]> download)
+    {
+        try
+        {
+            var bytes = await download.ConfigureAwait(false);
+            using var stream = new MemoryStream(bytes).AsRandomAccessStream();
+            var decoder = await BitmapDecoder.CreateAsync(stream).AsTask().ConfigureAwait(false);
+            var transform = new BitmapTransform
+            {
+                ScaledWidth = PaletteDecodeSize,
+                ScaledHeight = PaletteDecodeSize,
+                InterpolationMode = BitmapInterpolationMode.Fant
+            };
+            var pixels = await decoder.GetPixelDataAsync(
+                BitmapPixelFormat.Bgra8,
+                BitmapAlphaMode.Ignore,
+                transform,
+                ExifOrientationMode.IgnoreExifOrientation,
+                ColorManagementMode.ColorManageToSRgb).AsTask().ConfigureAwait(false);
+            return ArtworkPalette.FromPixels(pixels.DetachPixelData());
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    private async Task LoadNextBitmapAsync(
+        BitmapImage bitmap,
+        Uri uri,
+        Task<byte[]> download,
+        CancellationToken cancellationToken)
     {
         try
         {
             // A URI-backed BitmapImage defers loading until it is displayed. Loading a stream
             // explicitly ensures the next cover is downloaded and decoded before Show promotes it.
-            var bytes = _cache is null
-                ? await ArtworkClient.GetByteArrayAsync(uri, cancellationToken)
-                : await _cache.GetBytesAsync(uri, cancellationToken);
+            var bytes = await download;
             cancellationToken.ThrowIfCancellationRequested();
             using var stream = new MemoryStream(bytes).AsRandomAccessStream();
             await bitmap.SetSourceAsync(stream).AsTask(cancellationToken);
@@ -168,18 +179,13 @@ public sealed class ArtworkPresenter : IDisposable
         _cache is not null && _cache.TryReadCached(uri, out var bytes) ? bytes : null;
 
     /// <summary>
-    /// 命中缓存时从内存解码；未命中时沿用 URI 加载（保持原有的失败回退），同时在后台把图片存进缓存，
+    /// 命中缓存时从内存解码；未命中时沿用 URI 加载（保持原有的失败回退），取色时的下载会把图片存进缓存，
     /// 下次启动或重播就不用再下载。
     /// </summary>
     private BitmapImage CreateBitmap(Uri uri, byte[]? cached)
     {
         if (cached is null)
         {
-            if (_cache is not null)
-            {
-                _ = StoreInCacheAsync(_cache, uri);
-            }
-
             return new BitmapImage(uri);
         }
 
@@ -205,22 +211,6 @@ public sealed class ArtworkPresenter : IDisposable
         }
     }
 
-    private static async Task StoreInCacheAsync(ArtworkCache cache, Uri uri)
-    {
-        try
-        {
-            await cache.GetBytesAsync(uri);
-        }
-        catch (Exception)
-        {
-            // 只是没存上；显示走的是 URI 加载，不受影响。
-        }
-    }
-
-    private static LoadedImageSurface StartSurfaceLoad(Uri uri, byte[]? cached) => cached is null
-        ? LoadedImageSurface.StartLoadFromUri(uri, BackdropDecodeSize)
-        : LoadedImageSurface.StartLoadFromStream(new MemoryStream(cached).AsRandomAccessStream(), BackdropDecodeSize);
-
     public void Show(string? url)
     {
         if (_disposed || string.Equals(_artworkUrl, url, StringComparison.Ordinal))
@@ -231,93 +221,98 @@ public sealed class ArtworkPresenter : IDisposable
         _artworkUrl = url;
         CancelBitmapLoad(ref _bitmapLoadCancellation);
         BitmapImage? bitmap = null;
-        LoadedImageSurface? surface = null;
+        Task<ArtworkPalette?>? palette = null;
         var promoted = string.Equals(url, _nextArtworkUrl, StringComparison.Ordinal);
 
         if (url is not null && Uri.TryCreate(url, UriKind.Absolute, out var artworkUri))
         {
-            var cached = promoted && !_nextBitmapFailed && !_nextSurfaceFailed ? null : ReadCached(artworkUri);
-            bitmap = promoted && !_nextBitmapFailed
-                ? _nextBitmap
-                : CreateBitmap(artworkUri, cached);
-            surface = promoted && !_nextSurfaceFailed
-                ? _nextSurface
-                : StartSurfaceLoad(artworkUri, cached);
-            if (promoted && !_nextBitmapFailed)
+            var reuse = promoted && !_nextBitmapFailed;
+            var cached = reuse ? null : ReadCached(artworkUri);
+            bitmap = reuse ? _nextBitmap : CreateBitmap(artworkUri, cached);
+            if (reuse)
             {
+                palette = _nextPalette;
                 _bitmapLoadCancellation = _nextBitmapLoadCancellation;
                 _nextBitmapLoadCancellation = null;
+            }
+            else
+            {
+                _bitmapLoadCancellation = new CancellationTokenSource();
+                palette = LoadPaletteAsync(cached is null
+                    ? DownloadAsync(artworkUri, _bitmapLoadCancellation.Token)
+                    : Task.FromResult(cached));
             }
         }
 
         _artworkImage.Source = bitmap;
 
-        var previous = _surface;
-        _surface = surface;
-        if (!ReferenceEquals(previous, surface))
-        {
-            ShowBackdrop(surface, previous);
-        }
+        _palette = palette;
+        _ = ShowBackdropAsync();
+        ClearNext();
+    }
 
-        if (promoted)
+    /// <param name="strength">0 leaves the plain window background, 1 shows the full gradient.</param>
+    public void Apply(double strength, bool light)
+    {
+        _backdrop.Opacity = (float)Math.Clamp(strength, 0, 1);
+        if (_light != light)
         {
-            CancelBitmapLoad(ref _nextBitmapLoadCancellation);
-            if (!ReferenceEquals(_nextSurface, surface))
+            _light = light;
+            _ = ShowBackdropAsync();
+        }
+    }
+
+    /// <summary>
+    /// Draws the current palette and fades to it. The layers are only swapped once the new image can
+    /// be drawn, so the old backdrop stays up meanwhile and a superseded request leaves no trace.
+    /// </summary>
+    private async Task ShowBackdropAsync()
+    {
+        var version = ++_backdropVersion;
+        var light = _light;
+        LoadedImageSurface? surface = null;
+        if (_palette is { } pending && await pending is { } palette)
+        {
+            var bitmap = await Task.Run(() => BackdropGradient.RenderBitmap(palette, light));
+            if (_disposed || version != _backdropVersion)
             {
-                _nextSurface?.Dispose();
+                return;
             }
 
-            _nextBitmap = null;
-            _nextSurface = null;
-            _nextArtworkUrl = null;
-            _nextBitmapFailed = false;
-            _nextSurfaceFailed = false;
+            surface = await LoadSurfaceAsync(bitmap);
         }
-        else
+
+        if (_disposed || version != _backdropVersion || (surface is null && _surface is null))
         {
-            ClearNext();
+            surface?.Dispose();
+            return;
         }
-    }
 
-    public void Apply(double opacity, double blurPercentage)
-    {
-        _backdrop.Opacity = (float)Math.Clamp(opacity, 0, 1);
-        var blurAmount = (float)(Math.Clamp(blurPercentage, 0, 100) / 100 * MaximumBlurAmount);
-        _frontLayer.SetBlurAmount(blurAmount);
-        _backLayer.SetBlurAmount(blurAmount);
-    }
-
-    private void ShowBackdrop(LoadedImageSurface? surface, LoadedImageSurface? previous)
-    {
+        // The back layer no longer shows the cover it faded out before this swap.
         (_frontLayer, _backLayer) = (_backLayer, _frontLayer);
         _frontLayer.Visual.StopAnimation(nameof(Visual.Opacity));
         _frontLayer.Opacity = 0;
         _frontLayer.Surface = surface;
         _backdrop.Children.Remove(_frontLayer.Visual);
         _backdrop.Children.InsertAtTop(_frontLayer.Visual);
+        _fadingSurface?.Dispose();
+        _fadingSurface = _surface;
+        _surface = surface;
+        CrossFade();
+    }
 
-        // The back layer no longer shows the cover it faded out before this swap.
-        if (!ReferenceEquals(_fadingSurface, surface))
+    private static async Task<LoadedImageSurface?> LoadSurfaceAsync(byte[] bitmap)
+    {
+        var completion = new TaskCompletionSource<LoadedImageSourceLoadStatus>();
+        var surface = LoadedImageSurface.StartLoadFromStream(new MemoryStream(bitmap).AsRandomAccessStream());
+        surface.LoadCompleted += (_, args) => completion.TrySetResult(args.Status);
+        if (await completion.Task == LoadedImageSourceLoadStatus.Success)
         {
-            _fadingSurface?.Dispose();
+            return surface;
         }
 
-        _fadingSurface = previous;
-        var version = ++_backdropVersion;
-        if (surface is null || surface.DecodedPhysicalSize.Width > 0)
-        {
-            CrossFade();
-            return;
-        }
-
-        // Keep the previous backdrop until the new cover can actually be drawn.
-        surface.LoadCompleted += (_, _) =>
-        {
-            if (!_disposed && version == _backdropVersion)
-            {
-                CrossFade();
-            }
-        };
+        surface.Dispose();
+        return null;
     }
 
     private void CrossFade()
@@ -345,29 +340,13 @@ public sealed class ArtworkPresenter : IDisposable
         visual.StartAnimation(nameof(Visual.Opacity), animation);
     }
 
-    private void Host_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateSurfaceAlignment();
-
-    private void UpdateSurfaceAlignment()
-    {
-        var size = new Vector2((float)_host.ActualWidth, (float)_host.ActualHeight);
-        if (size.X <= 0 || size.Y <= 0)
-        {
-            return;
-        }
-
-        _frontLayer.Align(size);
-        _backLayer.Align(size);
-    }
-
     private void ClearNext()
     {
         CancelBitmapLoad(ref _nextBitmapLoadCancellation);
-        _nextSurface?.Dispose();
-        _nextSurface = null;
+        _nextPalette = null;
         _nextBitmap = null;
         _nextArtworkUrl = null;
         _nextBitmapFailed = false;
-        _nextSurfaceFailed = false;
     }
 
     private static void CancelBitmapLoad(ref CancellationTokenSource? cancellation)
@@ -386,7 +365,6 @@ public sealed class ArtworkPresenter : IDisposable
 
         _disposed = true;
         CancelBitmapLoad(ref _bitmapLoadCancellation);
-        _host.SizeChanged -= Host_SizeChanged;
         ElementCompositionPreview.SetElementChildVisual(_host, null);
         _artworkImage.Source = null;
         _surface?.Dispose();
@@ -402,18 +380,14 @@ public sealed class ArtworkPresenter : IDisposable
     private sealed class BackdropLayer : IDisposable
     {
         private readonly CompositionSurfaceBrush _surfaceBrush;
-        private readonly CompositionEffectBrush _effectBrush;
 
-        public BackdropLayer(Compositor compositor, CompositionEffectFactory effectFactory)
+        public BackdropLayer(Compositor compositor)
         {
             _surfaceBrush = compositor.CreateSurfaceBrush();
-            _surfaceBrush.Stretch = CompositionStretch.UniformToFill;
-            _surfaceBrush.AnchorPoint = new Vector2(0.5f);
-            _effectBrush = effectFactory.CreateBrush();
-            _effectBrush.SetSourceParameter(SourceParameter, _surfaceBrush);
+            _surfaceBrush.Stretch = CompositionStretch.Fill;
 
             Visual = compositor.CreateSpriteVisual();
-            Visual.Brush = _effectBrush;
+            Visual.Brush = _surfaceBrush;
             Visual.RelativeSizeAdjustment = Vector2.One;
         }
 
@@ -429,19 +403,9 @@ public sealed class ArtworkPresenter : IDisposable
             set => _surfaceBrush.Surface = value;
         }
 
-        public void SetBlurAmount(float blurAmount) =>
-            _effectBrush.Properties.InsertScalar(BlurAmountProperty, blurAmount);
-
-        public void Align(Vector2 size)
-        {
-            _surfaceBrush.CenterPoint = size / 2;
-            _surfaceBrush.Offset = size / 2;
-        }
-
         public void Dispose()
         {
             _surfaceBrush.Dispose();
-            _effectBrush.Dispose();
             Visual.Dispose();
         }
     }

@@ -40,6 +40,15 @@ public sealed class SettingsStoreTests
     }
 
     [TestMethod]
+    public void Load_LegacyDimmedBackdropSettings_StartsAtFullStrength()
+    {
+        File.WriteAllText(SettingsPath, """{"theme":"Dark","backgroundOpacity":0.36,"backgroundBlur":85}""");
+        var settings = new SettingsStore(SettingsPath).Load();
+        Assert.AreEqual("Dark", settings.Theme);
+        Assert.AreEqual(1, settings.BackgroundStrength);
+    }
+
+    [TestMethod]
     public void Load_InvalidDesktopValues_NormalizesWithoutDiscardingOtherSettings()
     {
         File.WriteAllText(SettingsPath, """{"theme":"Light","desktopLyrics":{"fontSize":100,"textColor":"oops","highlightColor":null,"backgroundOpacity":-1,"displayMode":99,"layout":99}}""");

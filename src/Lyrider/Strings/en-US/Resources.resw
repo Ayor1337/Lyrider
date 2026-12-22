@@ -40,10 +40,8 @@
   <data name="Main_032.Content" xml:space="preserve"><value>Use system setting</value></data>
   <data name="Main_033.Content" xml:space="preserve"><value>Light</value></data>
   <data name="Main_034.Content" xml:space="preserve"><value>Dark</value></data>
-  <data name="Main_035.Text" xml:space="preserve"><value>Background artwork intensity</value></data>
-  <data name="Main_036.Text" xml:space="preserve"><value>How strongly the artwork shows behind the player</value></data>
-  <data name="Main_037.Text" xml:space="preserve"><value>Background artwork blur</value></data>
-  <data name="Main_038.Text" xml:space="preserve"><value>Higher values soften the background; 0% keeps it sharp</value></data>
+  <data name="Main_035.Text" xml:space="preserve"><value>Background strength</value></data>
+  <data name="Main_036.Text" xml:space="preserve"><value>How strongly the gradient coloured from the artwork shows; 0% is a plain background</value></data>
   <data name="Main_039.Text" xml:space="preserve"><value>Lyrics and Playback</value></data>
   <data name="Main_040.Text" xml:space="preserve"><value>Lyric font size</value></data>
   <data name="Main_041.Text" xml:space="preserve"><value>Text size on the lyrics page</value></data>

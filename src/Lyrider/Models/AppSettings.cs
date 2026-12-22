@@ -75,11 +75,11 @@ public sealed class AppSettings
     /// <summary>Lyrics cache folder; null uses %LOCALAPPDATA%\Lyrider\lyrics-data.</summary>
     public string? LyricsCacheDirectory { get; set; }
 
-    /// <summary>Backdrop artwork opacity, as a 0–1 fraction.</summary>
-    public double BackgroundOpacity { get; set; } = 0.14;
-
-    /// <summary>Backdrop artwork blur radius, as a 0–100 percentage.</summary>
-    public double BackgroundBlur { get; set; } = 40;
+    /// <summary>
+    /// How much of the artwork-coloured gradient shows behind the player, as a 0–1 fraction. Replaces
+    /// the older backgroundOpacity, whose values were scaled for a dimmed cover and mean nothing here.
+    /// </summary>
+    public double BackgroundStrength { get; set; } = 1;
 
     public AppSettings Copy() => (AppSettings)MemberwiseClone();
 }

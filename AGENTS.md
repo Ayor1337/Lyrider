@@ -13,7 +13,8 @@
 - `Services/LyricsDiskCache.cs`: persistent cache of satisfactory lyrics results, one SHA-256-named JSON file per cache key in the cache root, which defaults to `%LOCALAPPDATA%\Lyrider\lyrics-data` and is overridable via `AppSettings.LyricsCacheDirectory`. Entries never expire.
 - `Services/PlaybackTimeline.cs`: monotonic local playback-position projection used to schedule lyric transitions at their timestamps between Cider API refreshes.
 - `Services/TokenStore.cs`: DPAPI-protected Cider Token and Musixmatch API Key persistence for the current Windows user.
-- `Services/ArtworkBackdrop.cs`: composition-layer backdrop that blurs the artwork with a Win2D effect.
+- `Services/ArtworkPresenter.cs`: loads the foreground cover and cross-fades the player backdrop, preloading the next track's cover and palette from a single download.
+- `Services/ArtworkPalette.cs` and `Services/BackdropGradient.cs`: pure logic behind that backdrop. The palette takes up to three hues from the cover; the gradient draws them at fixed OKLab lightness, so text contrast does not depend on the cover. Contrast floors are asserted in `BackdropGradientTests`.
 - `Models/`: minimal DTOs matching the Cider Local API response.
 
 **`src/Lyrider.TaskbarWidget/`** — WPF windows and Win32 interop, referenced by the app above:

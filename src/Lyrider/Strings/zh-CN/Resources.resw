@@ -40,10 +40,8 @@
   <data name="Main_032.Content" xml:space="preserve"><value>跟随系统</value></data>
   <data name="Main_033.Content" xml:space="preserve"><value>浅色</value></data>
   <data name="Main_034.Content" xml:space="preserve"><value>深色</value></data>
-  <data name="Main_035.Text" xml:space="preserve"><value>背景封面强度</value></data>
-  <data name="Main_036.Text" xml:space="preserve"><value>封面在播放器背景中的显示强度</value></data>
-  <data name="Main_037.Text" xml:space="preserve"><value>背景封面模糊</value></data>
-  <data name="Main_038.Text" xml:space="preserve"><value>数值越高背景越柔和，0% 保持原图清晰</value></data>
+  <data name="Main_035.Text" xml:space="preserve"><value>背景强度</value></data>
+  <data name="Main_036.Text" xml:space="preserve"><value>从封面取色的渐变背景的明显程度，0% 为纯色背景</value></data>
   <data name="Main_039.Text" xml:space="preserve"><value>歌词与播放</value></data>
   <data name="Main_040.Text" xml:space="preserve"><value>歌词字号</value></data>
   <data name="Main_041.Text" xml:space="preserve"><value>歌词页面中的文字大小</value></data>

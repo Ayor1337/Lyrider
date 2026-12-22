@@ -75,15 +75,21 @@ internal sealed class ArtworkPresenterTests : Application
         var response = server.Add("ready");
         presenter.PrepareNext(response.Url);
         var bitmap = Field<BitmapImage>(presenter, "_nextBitmap");
-        var surface = Field<LoadedImageSurface>(presenter, "_nextSurface");
-        await UntilAsync(() => bitmap.PixelWidth > 0 && surface.DecodedPhysicalSize.Width > 0,
-            "The next foreground cover must be decoded before Show.");
+        var palette = Field<Task<ArtworkPalette?>>(presenter, "_nextPalette");
+        await UntilAsync(() => bitmap.PixelWidth > 0 && palette.IsCompleted,
+            "The next foreground cover and palette must be decoded before Show.");
+        Check(palette.Result is not null, "The preloaded cover produced no palette.");
+        Check(response.Requests == 1, "The foreground and the palette must share one download.");
         presenter.PrepareNext(response.Url);
         Check(ReferenceEquals(bitmap, Field<BitmapImage>(presenter, "_nextBitmap")), "Repeated queue refresh replaced the preload.");
         var requests = response.Requests;
         presenter.Show(response.Url);
         Check(ReferenceEquals(bitmap, _foreground.Source), "Show did not reuse the decoded bitmap.");
-        Check(ReferenceEquals(surface, Field<LoadedImageSurface>(presenter, "_surface")), "Show did not reuse the background surface.");
+        Check(ReferenceEquals(palette, Field<Task<ArtworkPalette?>>(presenter, "_palette")), "Show did not reuse the palette.");
+        await UntilAsync(() => Field<LoadedImageSurface?>(presenter, "_surface") is not null, "The backdrop was not drawn.");
+        var dark = Field<LoadedImageSurface>(presenter, "_surface");
+        presenter.Apply(1, light: true);
+        await UntilAsync(() => !ReferenceEquals(dark, Field<LoadedImageSurface?>(presenter, "_surface")), "A theme change did not redraw the backdrop.");
         await Task.Delay(150);
         Check(response.Requests == requests, "Show fetched an already preloaded cover again.");
         Console.WriteLine($"PASS: decoded {bitmap.PixelWidth}x{bitmap.PixelHeight} before Show; no extra HTTP request on transition.");
@@ -95,7 +101,7 @@ internal sealed class ArtworkPresenterTests : Application
         var response = server.Add("in-flight", delayed: true);
         presenter.PrepareNext(response.Url);
         var bitmap = Field<BitmapImage>(presenter, "_nextBitmap");
-        await UntilAsync(() => response.Requests >= 2, "Both image pipelines must begin before Show.");
+        await UntilAsync(() => response.Requests >= 1, "The preload must begin before Show.");
         presenter.Show(response.Url);
         presenter.PrepareNext(server.Add("following").Url);
         response.Release();
@@ -110,7 +116,7 @@ internal sealed class ArtworkPresenterTests : Application
         var response = server.Add("obsolete", delayed: true);
         presenter.PrepareNext(response.Url);
         var token = Field<CancellationTokenSource>(presenter, "_nextBitmapLoadCancellation").Token;
-        await UntilAsync(() => response.Requests >= 2, "Obsolete preload did not start.");
+        await UntilAsync(() => response.Requests >= 1, "Obsolete preload did not start.");
         var replacement = server.Add("replacement");
         presenter.PrepareNext(replacement.Url);
         Check(token.IsCancellationRequested, "Queue replacement did not cancel the old load.");
@@ -121,6 +127,8 @@ internal sealed class ArtworkPresenterTests : Application
         Check(ReferenceEquals(bitmap, _foreground.Source), "Obsolete result replaced the selected cover.");
         presenter.Show(null);
         Check(_foreground.Source is null, "Clearing the current track retained its cover.");
+        await Task.Delay(150);
+        Check(Field<LoadedImageSurface?>(presenter, "_surface") is null, "Clearing the current track retained its backdrop.");
         Console.WriteLine("PASS: queue replacement cancels obsolete work; clearing removes the cover.");
     }
 
@@ -130,13 +138,13 @@ internal sealed class ArtworkPresenterTests : Application
         var response = server.Add("failure", fail: true);
         presenter.PrepareNext(response.Url);
         var failedBitmap = Field<BitmapImage>(presenter, "_nextBitmap");
-        var failedSurface = Field<LoadedImageSurface>(presenter, "_nextSurface");
-        await UntilAsync(() => Field<bool>(presenter, "_nextBitmapFailed") && Field<bool>(presenter, "_nextSurfaceFailed"), "Failed preload was not detected.");
+        var failedPalette = Field<Task<ArtworkPalette?>>(presenter, "_nextPalette");
+        await UntilAsync(() => Field<bool>(presenter, "_nextBitmapFailed") && failedPalette.IsCompleted, "Failed preload was not detected.");
         response.Fail = false;
         presenter.Show(response.Url);
         Check(!ReferenceEquals(failedBitmap, _foreground.Source), "Failed bitmap was promoted instead of retried.");
         Check(((BitmapImage)_foreground.Source).UriSource.AbsoluteUri == response.Url, "Failed preload did not fall back to URI loading.");
-        Check(!ReferenceEquals(failedSurface, Field<LoadedImageSurface>(presenter, "_surface")), "Failed background surface was reused.");
+        await UntilAsync(() => Field<LoadedImageSurface?>(presenter, "_surface") is not null, "Failed palette was reused instead of retried.");
         Console.WriteLine("PASS: failed preload creates fallback foreground and background resources.");
     }
 
@@ -146,7 +154,7 @@ internal sealed class ArtworkPresenterTests : Application
         var response = server.Add("late-failure", delayed: true, fail: true);
         presenter.PrepareNext(response.Url);
         var bitmap = Field<BitmapImage>(presenter, "_nextBitmap");
-        await UntilAsync(() => response.Requests >= 2, "Delayed preload did not start.");
+        await UntilAsync(() => response.Requests >= 1, "Delayed preload did not start.");
         presenter.Show(response.Url);
         response.Release();
         await UntilAsync(() => bitmap.UriSource?.AbsoluteUri == response.Url, "Promoted failure did not fall back to normal URI loading.");
@@ -159,7 +167,7 @@ internal sealed class ArtworkPresenterTests : Application
         var response = server.Add("disposed", delayed: true);
         presenter.PrepareNext(response.Url);
         var token = Field<CancellationTokenSource>(presenter, "_nextBitmapLoadCancellation").Token;
-        await UntilAsync(() => response.Requests >= 2, "Preload did not start before disposal.");
+        await UntilAsync(() => response.Requests >= 1, "Preload did not start before disposal.");
         presenter.Dispose();
         Check(token.IsCancellationRequested, "Disposal did not cancel the pending load.");
         response.Release();
@@ -186,8 +194,7 @@ internal sealed class ArtworkPresenterTests : Application
             using var presenter = new ArtworkPresenter(_host, _foreground, cache);
             presenter.Show(response.Url);
             var bitmap = (BitmapImage)_foreground.Source;
-            var surface = Field<LoadedImageSurface>(presenter, "_surface");
-            await UntilAsync(() => bitmap.PixelWidth > 0 && surface.DecodedPhysicalSize.Width > 0,
+            await UntilAsync(() => bitmap.PixelWidth > 0 && Field<LoadedImageSurface?>(presenter, "_surface") is not null,
                 "Cached cover did not decode.");
             await Task.Delay(150);
             Check(response.Requests == requests, "Showing a cached cover made an HTTP request.");

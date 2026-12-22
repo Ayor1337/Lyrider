@@ -154,10 +154,10 @@
         </Grid.RowDefinitions>
 
         <Grid x:Name="PlayerBackdropLayer" Grid.RowSpan="2">
-            <Grid x:Name="BackgroundArtworkHost" />
             <Rectangle
                 Fill="{ThemeResource LyriderRootBrush}"
                 Opacity="0.84" />
+            <Grid x:Name="BackgroundArtworkHost" />
         </Grid>
 
         <Grid x:Name="AppTitleBar" Padding="8,0,146,0">
@@ -1093,8 +1093,8 @@
                                             <FontIcon FontSize="16" Glyph="&#xE91B;" />
                                         </Border>
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                            <TextBlock x:Uid="Main_035" FontWeight="SemiBold" Text="背景封面强度" />
-                                            <TextBlock x:Uid="Main_036" Style="{StaticResource SettingsDescriptionStyle}" Text="封面在播放器背景中的显示强度" />
+                                            <TextBlock x:Uid="Main_035" FontWeight="SemiBold" Text="背景强度" />
+                                            <TextBlock x:Uid="Main_036" Style="{StaticResource SettingsDescriptionStyle}" Text="从封面取色的渐变背景的明显程度，0% 为纯色背景" />
                                         </StackPanel>
                                     </Grid>
                                     <Grid
@@ -1109,66 +1109,14 @@
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <Slider
-                                            x:Name="BackgroundOpacitySlider"
+                                            x:Name="BackgroundStrengthSlider"
                                             VerticalAlignment="Center"
                                             Maximum="100"
                                             Minimum="0"
                                             StepFrequency="1"
-                                            ValueChanged="BackgroundOpacitySlider_ValueChanged" />
+                                            ValueChanged="BackgroundStrengthSlider_ValueChanged" />
                                         <TextBlock
-                                            x:Name="BackgroundOpacityValueText"
-                                            Grid.Column="1"
-                                            Width="48"
-                                            VerticalAlignment="Center"
-                                            FontSize="13"
-                                            Foreground="{ThemeResource MutedTextBrush}"
-                                            TextAlignment="Right" />
-                                    </Grid>
-                                </Grid>
-                            </Border>
-                            <Border Style="{StaticResource SettingsCardStyle}">
-                                <Grid x:Name="BackgroundBlurSettingsRow" RowSpacing="10" ColumnSpacing="24">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="260" />
-                                    </Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="Auto" />
-                                    </Grid.RowDefinitions>
-                                    <Grid Style="{StaticResource SettingsLabelHostStyle}">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <Border Style="{StaticResource SettingsIconStyle}">
-                                            <FontIcon FontSize="16" Glyph="&#xE71C;" />
-                                        </Border>
-                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                            <TextBlock x:Uid="Main_037" FontWeight="SemiBold" Text="背景封面模糊" />
-                                            <TextBlock x:Uid="Main_038" Style="{StaticResource SettingsDescriptionStyle}" Text="数值越高背景越柔和，0% 保持原图清晰" />
-                                        </StackPanel>
-                                    </Grid>
-                                    <Grid
-                                        Grid.Column="1"
-                                        Style="{StaticResource SettingsControlHostStyle}"
-                                        Width="260"
-                                        HorizontalAlignment="Right"
-                                        VerticalAlignment="Center"
-                                        ColumnSpacing="12">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <Slider
-                                            x:Name="BackgroundBlurSlider"
-                                            VerticalAlignment="Center"
-                                            Maximum="100"
-                                            Minimum="0"
-                                            StepFrequency="1"
-                                            ValueChanged="BackgroundBlurSlider_ValueChanged" />
-                                        <TextBlock
-                                            x:Name="BackgroundBlurValueText"
+                                            x:Name="BackgroundStrengthValueText"
                                             Grid.Column="1"
                                             Width="48"
                                             VerticalAlignment="Center"

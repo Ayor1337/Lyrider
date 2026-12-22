@@ -286,7 +286,7 @@ public sealed partial class MainWindow : Window
         SettingsContentGrid.Width = settingsLayoutWidth;
         UpdateSettingsNavLayout(compactNav: RootGrid.ActualWidth < 720);
 
-        foreach (var row in new[] { ThemeSettingsRow, LanguageSettingsRow, BackgroundSettingsRow, BackgroundBlurSettingsRow,
+        foreach (var row in new[] { ThemeSettingsRow, LanguageSettingsRow, BackgroundSettingsRow,
             LyricFontSettingsRow, LyricsSourceSettingsRow, LyricsTranslationSettingsRow, MusixmatchSettingsRow,
             ChineseLyricsSettingsRow, TaskbarWidgetSettingsRow, TaskbarLyricsSettingsRow, TaskbarMonitorSettingsRow,
             SilentStartupSettingsRow, MinimizeToTraySettingsRow, TaskbarLyricsAlignmentSettingsRow,
@@ -873,8 +873,12 @@ public sealed partial class MainWindow : Window
         AutomationProperties.SetName(RepeatButton, state.Label);
     }
 
+    private void ApplyBackdrop() =>
+        _artworkPresenter.Apply(_settings.BackgroundStrength, RootGrid.ActualTheme == ElementTheme.Light);
+
     private void RootGrid_ActualThemeChanged(FrameworkElement sender, object args)
     {
+        ApplyBackdrop();
         ApplyTitleBarTheme();
         ApplyLyricTheme();
         _trayIconHost.SetLightTheme(RootGrid.ActualTheme == ElementTheme.Light);
@@ -2674,8 +2678,7 @@ public sealed partial class MainWindow : Window
         _settings.SkipLeadingLyricCredits = LeadingLyricCreditsToggle.IsOn;
         _settings.StartSilently = SilentStartupToggle.IsOn;
         _settings.MinimizeToTrayOnClose = MinimizeToTrayToggle.IsOn;
-        _settings.BackgroundOpacity = BackgroundOpacitySlider.Value / 100;
-        _settings.BackgroundBlur = BackgroundBlurSlider.Value;
+        _settings.BackgroundStrength = BackgroundStrengthSlider.Value / 100;
         _settings.DesktopLyrics = ReadDesktopLyricsDraft();
         _settings.LyricsCacheDirectory = _lyricsCacheDirectoryDraft;
 
@@ -2773,19 +2776,11 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void BackgroundOpacitySlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)
+    private void BackgroundStrengthSlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)
     {
         if (_isInitialized)
         {
-            BackgroundOpacityValueText.Text = FormatPercent(e.NewValue);
-        }
-    }
-
-    private void BackgroundBlurSlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)
-    {
-        if (_isInitialized)
-        {
-            BackgroundBlurValueText.Text = FormatPercent(e.NewValue);
+            BackgroundStrengthValueText.Text = FormatPercent(e.NewValue);
         }
     }
 
@@ -2810,13 +2805,9 @@ public sealed partial class MainWindow : Window
         SilentStartupToggle.IsOn = _settings.StartSilently;
         MinimizeToTrayToggle.IsOn = _settings.MinimizeToTrayOnClose;
         LoadDesktopLyricsControls();
-        // The sliders work in whole percentages while the model keeps the 0–1 fraction, so
-        // settings files written by earlier versions keep their original look.
-        BackgroundOpacitySlider.Value = _settings.BackgroundOpacity * 100;
-        BackgroundBlurSlider.Value = _settings.BackgroundBlur;
+        BackgroundStrengthSlider.Value = _settings.BackgroundStrength * 100;
         LyricFontSizeValueText.Text = FormatFontSize(LyricFontSizeSlider.Value);
-        BackgroundOpacityValueText.Text = FormatPercent(BackgroundOpacitySlider.Value);
-        BackgroundBlurValueText.Text = FormatPercent(BackgroundBlurSlider.Value);
+        BackgroundStrengthValueText.Text = FormatPercent(BackgroundStrengthSlider.Value);
         _lyricsCacheDirectoryDraft = _settings.LyricsCacheDirectory;
         UpdateLyricsCacheDirectoryText();
         _ = UpdateLyricsCacheSizeAsync();
@@ -2945,7 +2936,7 @@ public sealed partial class MainWindow : Window
         };
         ApplyTitleBarTheme();
         _trayIconHost.SetLightTheme(RootGrid.ActualTheme == ElementTheme.Light);
-        _artworkPresenter.Apply(_settings.BackgroundOpacity, _settings.BackgroundBlur);
+        ApplyBackdrop();
         UpdateResponsiveLayout();
         _taskbarWidgetHost.SetRightAlignedLyrics(_settings.RightAlignTaskbarLyrics);
         _taskbarWidgetHost.SetIndependentLyricScrolling(_settings.ScrollTaskbarLyricsIndependently);
