@@ -9,8 +9,8 @@ using Color = System.Windows.Media.Color;
 namespace Lyrider.TaskbarWidget;
 
 /// <summary>
-/// The layout for vertical taskbars: only the cover shows, and hovering it opens the playback
-/// buttons above. The content always spans the expanded size; a clip and the window region decide
+/// The layout for vertical taskbars: only the cover shows, and hovering it slides the cover up,
+/// drawing the playback buttons out below it. The content always spans the expanded size; a clip and the window region decide
 /// how much of it is visible and clickable, so expanding needs no layout pass per frame.
 /// </summary>
 public partial class TaskbarWidgetWindow
@@ -21,7 +21,7 @@ public partial class TaskbarWidgetWindow
     private const double VerticalButtonSize = 32;
     private const double ExpandedHeight = CoverSize + ControlsHeight;
     private const double VerticalAnchorGap = 8;
-    private const double ButtonRevealOffset = 12;
+    private const double ButtonRevealOffset = -12;
     private static readonly TimeSpan ExpandDelay = TimeSpan.FromMilliseconds(80);
     private static readonly TimeSpan CollapseDelay = TimeSpan.FromMilliseconds(250);
     private static readonly TimeSpan ExpandDuration = TimeSpan.FromMilliseconds(220);
@@ -32,6 +32,7 @@ public partial class TaskbarWidgetWindow
 
     private readonly DispatcherTimer _hoverTimer = new();
     private Color? _accentColor;
+    private readonly TranslateTransform _expansionSlide = new();
     private RectangleGeometry? _expansionClip;
     private int? _iconsBottom;
     private int _expansionGeneration;
@@ -74,6 +75,9 @@ public partial class TaskbarWidgetWindow
         _isVertical = vertical;
         _expansionClip = vertical ? new RectangleGeometry(CollapsedClip, 6, 6) : null;
         RootBorder.Clip = _expansionClip;
+        // Collapsed, the content sits lowered so that the cover at its top fills the visible part.
+        _expansionSlide.Y = vertical ? ControlsHeight : 0;
+        RootBorder.Child.RenderTransform = _expansionSlide;
         RootBorder.Width = vertical ? CoverSize : LogicalWidth;
         RootBorder.Height = vertical ? ExpandedHeight : LogicalHeight;
         TextLayer.Visibility = vertical ? Visibility.Collapsed : Visibility.Visible;
@@ -89,11 +93,11 @@ public partial class TaskbarWidgetWindow
         ArtworkBorder.HorizontalAlignment = vertical
             ? System.Windows.HorizontalAlignment.Center
             : System.Windows.HorizontalAlignment.Left;
-        ArtworkBorder.VerticalAlignment = vertical ? VerticalAlignment.Bottom : VerticalAlignment.Center;
-        ArtworkBorder.Margin = vertical ? new Thickness(0, 0, 0, 2) : default;
+        ArtworkBorder.VerticalAlignment = vertical ? VerticalAlignment.Top : VerticalAlignment.Center;
+        ArtworkBorder.Margin = vertical ? new Thickness(0, 2, 0, 0) : default;
         InfoHost.Margin = vertical ? default : new Thickness(6, 0, 2, 0);
         InfoHost.Height = vertical ? ControlsHeight : double.NaN;
-        InfoHost.VerticalAlignment = vertical ? VerticalAlignment.Top : VerticalAlignment.Stretch;
+        InfoHost.VerticalAlignment = vertical ? VerticalAlignment.Bottom : VerticalAlignment.Stretch;
 
         ControlsPanel.BeginAnimation(OpacityProperty, null);
         ControlsPanel.Orientation = vertical
@@ -161,27 +165,49 @@ public partial class TaskbarWidgetWindow
             SetReservesExpandedArea(true);
         }
 
-        ControlsPanel.IsHitTestVisible = expanded;
+        // The last button slides under the resting pointer, so none takes clicks until all are in
+        // place; a double-click meant for the cover must not skip the track.
+        ControlsPanel.IsHitTestVisible = false;
         // The button nearest the cover comes first.
-        AnimateButton(NextButton, expanded, TimeSpan.Zero);
+        AnimateButton(PreviousButton, expanded, TimeSpan.Zero);
         AnimateButton(PlayPauseButton, expanded, ButtonStagger);
-        AnimateButton(PreviousButton, expanded, ButtonStagger * 2);
+        AnimateButton(NextButton, expanded, ButtonStagger * 2);
 
         var current = clip.Rect;
         clip.Rect = expanded ? ExpandedClip : CollapsedClip;
-        var animation = new RectAnimation(current, clip.Rect, expanded ? ExpandDuration : CollapseDuration)
+        var currentSlide = _expansionSlide.Y;
+        _expansionSlide.Y = expanded ? 0 : ControlsHeight;
+        var duration = expanded ? ExpandDuration : CollapseDuration;
+        var easing = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var animation = new RectAnimation(current, clip.Rect, duration)
         {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+            EasingFunction = easing,
             FillBehavior = FillBehavior.Stop
         };
         animation.Completed += (_, _) =>
         {
-            if (!expanded && generation == _expansionGeneration)
+            if (generation != _expansionGeneration)
+            {
+                return;
+            }
+
+            if (expanded)
+            {
+                ControlsPanel.IsHitTestVisible = true;
+            }
+            else
             {
                 SetReservesExpandedArea(false);
             }
         };
         clip.BeginAnimation(RectangleGeometry.RectProperty, animation);
+        _expansionSlide.BeginAnimation(
+            TranslateTransform.YProperty,
+            new DoubleAnimation(currentSlide, _expansionSlide.Y, duration)
+            {
+                EasingFunction = easing,
+                FillBehavior = FillBehavior.Stop
+            });
     }
 
     private static void AnimateButton(UIElement button, bool visible, TimeSpan delay)
@@ -248,6 +274,8 @@ public partial class TaskbarWidgetWindow
         ControlsPanel.IsHitTestVisible = false;
         clip.BeginAnimation(RectangleGeometry.RectProperty, null);
         clip.Rect = CollapsedClip;
+        _expansionSlide.BeginAnimation(TranslateTransform.YProperty, null);
+        _expansionSlide.Y = ControlsHeight;
         foreach (var button in new[] { PreviousButton, PlayPauseButton, NextButton })
         {
             button.BeginAnimation(OpacityProperty, null);

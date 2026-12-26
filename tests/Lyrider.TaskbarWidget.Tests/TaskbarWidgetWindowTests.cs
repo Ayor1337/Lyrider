@@ -208,6 +208,10 @@ public sealed class TaskbarWidgetWindowTests
             {
                 UseVerticalTaskbar(window);
                 window.SetPlaybackState(CreateState("A long lyric that must overflow the viewport", 0));
+                // Animation clocks only run, and complete, for a shown window.
+                window.Left = -8000;
+                window.Top = -8000;
+                window.Show();
                 SetField(window, "_hasRoomToExpand", hasRoom);
                 var root = Find<Border>(window, "RootBorder");
                 var clip = (RectangleGeometry)root.Clip;
@@ -228,8 +232,13 @@ public sealed class TaskbarWidgetWindowTests
                         $"{name} must be centered on the taskbar.");
                 }
 
+                var cover = Find<Border>(window, "ArtworkBorder");
+                Assert.AreEqual(106, cover.TranslatePoint(new Point(), root).Y, 0.01);
+
                 InvokeHandler(window, "RootBorder_MouseEnter");
                 WaitForTransition();
+                WaitForTransition();
+                Assert.AreEqual(hasRoom ? 2 : 106, cover.TranslatePoint(new Point(), root).Y, 0.01);
                 Assert.AreEqual(hasRoom ? new Rect(0, 0, 40, 144) : collapsed, clip.Rect);
                 Assert.AreEqual(hasRoom, controls.IsHitTestVisible);
                 Assert.AreEqual(hasRoom ? 1 : 0, Find<Button>(window, "PreviousButton").Opacity, 0.01);
@@ -238,6 +247,7 @@ public sealed class TaskbarWidgetWindowTests
                 WaitForTransition();
                 WaitForTransition();
                 Assert.AreEqual(collapsed, clip.Rect);
+                Assert.AreEqual(106, cover.TranslatePoint(new Point(), root).Y, 0.01);
                 Assert.IsFalse(controls.IsHitTestVisible);
             }
             finally
@@ -298,6 +308,7 @@ public sealed class TaskbarWidgetWindowTests
                 Assert.AreEqual(216, root.Width);
                 Assert.AreEqual(40, root.Height);
                 Assert.IsNull(root.Clip);
+                Assert.AreEqual(0, ((TranslateTransform)root.Child.RenderTransform).Y);
                 Assert.AreEqual(1, Grid.GetColumn(Find<Grid>(window, "InfoHost")));
                 Assert.AreEqual(Orientation.Horizontal, Find<StackPanel>(window, "ControlsPanel").Orientation);
                 Assert.AreEqual(0, Find<StackPanel>(window, "ControlsPanel").Opacity);
