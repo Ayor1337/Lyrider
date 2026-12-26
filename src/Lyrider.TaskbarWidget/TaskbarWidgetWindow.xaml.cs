@@ -66,16 +66,22 @@ public partial class TaskbarWidgetWindow : Window
     private readonly SolidColorBrush _rootBackgroundBrush = new();
 
     private readonly record struct AutomationBounds(
-        bool Succeeded, PixelRect? Frame, PixelRect? Widgets, PixelRect? SystemTray);
+        bool Succeeded, PixelRect? Frame, PixelRect? Widgets, PixelRect? SystemTray, int? IconsBottom);
 
     private readonly record struct HostContext(
-        nint Handle, PixelRect Rect, uint Dpi, TaskbarAlignment Alignment);
+        nint Handle, PixelRect Rect, uint Dpi, TaskbarAlignment Alignment)
+    {
+        public bool IsVertical => Rect.Height > Rect.Width;
+
+        /// <summary>The widget keeps its distance to the tray, which moves as tray icons come and go.</summary>
+        public bool AnchorsToTray => IsVertical || Alignment == TaskbarAlignment.Left;
+    }
 
     private readonly record struct AppliedLayout(
         PixelPoint Position, int Width, int Height, double Scale, PixelRect HitRegion);
 
     private readonly record struct AnimationLayout(
-        HostContext Host, PixelRect? Widgets, int WidgetWidth, int WidgetHeight);
+        HostContext Host, PixelRect? Widgets, int WidgetWidth, int WidgetHeight, int CollapsedHeight);
 
     public TaskbarWidgetWindow(ArtworkCache? artworkCache = null)
     {
@@ -89,9 +95,11 @@ public partial class TaskbarWidgetWindow : Window
         RootBorder.Background = _rootBackgroundBrush;
         RootBorder.RenderTransform = _placementTransform;
         ApplySystemTheme();
+        _hoverTimer.Tick += HoverTimer_Tick;
         SourceInitialized += TaskbarWidgetWindow_SourceInitialized;
         Closed += (_, _) =>
         {
+            _hoverTimer.Stop();
             StopPlacementAnimation();
             _artworkPresenter.Dispose();
         };
@@ -115,7 +123,7 @@ public partial class TaskbarWidgetWindow : Window
         }
 
         _rightAlignedLyricsEnabled = value;
-        UpdateLyricAlignment(_hostContext);
+        UpdateLayoutMode(_hostContext);
     }
 
     /// <summary>
@@ -185,6 +193,10 @@ public partial class TaskbarWidgetWindow : Window
         UpdatePausedAppearance(!state.IsPlaying);
         SetArtwork(state.ArtworkUrl);
         UpdateVisibility();
+        if (_isVertical)
+        {
+            return;
+        }
         if (displayTextChanged || marqueeModeChanged || textTransitionDirection != 0)
         {
             PrepareMarquee();
@@ -224,13 +236,13 @@ public partial class TaskbarWidgetWindow : Window
                 ResetPlacement();
                 _hostContext = host;
             }
-            UpdateLyricAlignment(host);
+            UpdateLayoutMode(host);
 
             var taskbarHandle = host.Handle;
             var taskbarRect = host.Rect;
             var nativeTray = GetSystemTrayBounds(taskbarHandle);
             var automationBounds = await GetAutomationBoundsAsync(
-                taskbarHandle, nativeTray is null, cancellationToken);
+                taskbarHandle, nativeTray is null, host.IsVertical, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             if (GetHostContext() != host)
             {
@@ -244,9 +256,10 @@ public partial class TaskbarWidgetWindow : Window
                 _automationFrame = IsInsideFrame(automationBounds.Frame, taskbarRect)
                     ? automationBounds.Frame
                     : null;
+                _iconsBottom = automationBounds.IconsBottom;
             }
-            // Keep dimensions stable when a right-side anchor query temporarily fails.
-            var frame = automationBounds.Succeeded || host.Alignment == TaskbarAlignment.Left
+            // Keep dimensions stable when a tray-side anchor query temporarily fails.
+            var frame = automationBounds.Succeeded || host.AnchorsToTray
                 ? _automationFrame ?? taskbarRect
                 : taskbarRect;
             var widgets = IsInsideFrame(automationBounds.Widgets, frame)
@@ -258,9 +271,12 @@ public partial class TaskbarWidgetWindow : Window
                     ? automationBounds.SystemTray
                     : null;
             var scale = host.Dpi / 96d;
-            var physicalWidth = Math.Max(1, (int)Math.Round(LogicalWidth * scale));
-            var desiredHeight = (int)Math.Round(LogicalHeight * scale);
+            var physicalWidth = Math.Max(1, (int)Math.Round((host.IsVertical ? CoverSize : LogicalWidth) * scale));
+            var desiredHeight = (int)Math.Round((host.IsVertical ? ExpandedHeight : LogicalHeight) * scale);
             var physicalHeight = Math.Max(1, Math.Min(desiredHeight, frame.Height - (int)Math.Round(4 * scale)));
+            var collapsedHeight = host.IsVertical
+                ? Math.Min(physicalHeight, (int)Math.Round(CoverSize * scale))
+                : physicalHeight;
             if (_widgetSize != (physicalWidth, physicalHeight))
             {
                 StopPlacementAnimation();
@@ -268,17 +284,22 @@ public partial class TaskbarWidgetWindow : Window
                 _appliedLayout = null;
                 _widgetSize = (physicalWidth, physicalHeight);
             }
-            var gap = Math.Max(1, (int)Math.Round(
-                (host.Alignment == TaskbarAlignment.Left ? RightAnchorGap : 2) * scale));
-            var placement = TaskbarPlacement.Calculate(
-                frame,
-                widgets,
-                systemTray,
-                host.Alignment,
-                physicalWidth,
-                physicalHeight,
-                gap,
-                Math.Max(1, (int)Math.Round(12 * scale)));
+            var logicalGap = host.IsVertical
+                ? VerticalAnchorGap
+                : host.Alignment == TaskbarAlignment.Left ? RightAnchorGap : 2;
+            var gap = Math.Max(1, (int)Math.Round(logicalGap * scale));
+            var placement = host.IsVertical
+                ? TaskbarPlacement.CalculateVertical(
+                    frame, widgets, systemTray, physicalWidth, physicalHeight, gap)
+                : TaskbarPlacement.Calculate(
+                    frame,
+                    widgets,
+                    systemTray,
+                    host.Alignment,
+                    physicalWidth,
+                    physicalHeight,
+                    gap,
+                    Math.Max(1, (int)Math.Round(12 * scale)));
             if (placement is not PixelPoint safePlacement)
             {
                 _isAttached = false;
@@ -303,19 +324,24 @@ public partial class TaskbarWidgetWindow : Window
                 }
             }
             var now = _placementClock.Elapsed;
-            var animate = host.Alignment == TaskbarAlignment.Left &&
+            var animate = host.AnchorsToTray &&
                 _isAttached && !parentChanged && _appliedLayout is not null &&
                 TaskbarPresentation.ShouldShow(_state);
-            int? maximumX = host.Alignment == TaskbarAlignment.Left ? safePlacement.X + gap : null;
-            if (host.Alignment == TaskbarAlignment.Left && !automationBounds.Succeeded &&
+            // The animation moves along X; a vertical taskbar feeds it transposed points.
+            var target = AlongTaskbar(safePlacement, host);
+            int? maximumX = host.AnchorsToTray ? target.X + gap : null;
+            if (host.AnchorsToTray && !automationBounds.Succeeded &&
                 _placementAnimation.GetPosition(now) is PixelPoint current)
             {
-                // A missing Widgets sample must not send us right toward an unknown boundary.
-                safePlacement = safePlacement with { X = Math.Min(current.X, safePlacement.X) };
+                // A missing Widgets sample must not send us toward an unknown boundary.
+                target = target with { X = Math.Min(current.X, target.X) };
             }
-            _animationLayout = new AnimationLayout(host, widgets, physicalWidth, physicalHeight);
-            _placementAnimation.MoveTo(safePlacement, now, animate, maximumX);
-            if (!ApplyPlacement(_placementAnimation.GetPosition(now)!.Value, _animationLayout.Value))
+            _animationLayout = new AnimationLayout(
+                host, widgets, physicalWidth, physicalHeight, collapsedHeight);
+            _placementAnimation.MoveTo(target, now, animate, maximumX);
+            UpdateRoomToExpand(host, target.X);
+            if (!ApplyPlacement(
+                AlongTaskbar(_placementAnimation.GetPosition(now)!.Value, host), _animationLayout.Value))
             {
                 DetachAndHide();
                 return;
@@ -373,8 +399,16 @@ public partial class TaskbarWidgetWindow : Window
             }
         }
 
+        // Outside the cover, a collapsed vertical widget leaves the taskbar its own clicks.
+        var hitHeight = _reservesExpandedArea ? layout.WidgetHeight : layout.CollapsedHeight;
         var hitRegion = TaskbarPlacement.CalculateHitRegion(
-            host.Rect, layout.Widgets, placement, layout.WidgetWidth, layout.WidgetHeight, 0, 0);
+            host.Rect,
+            layout.Widgets,
+            placement with { Y = placement.Y + layout.WidgetHeight - hitHeight },
+            layout.WidgetWidth,
+            hitHeight,
+            0,
+            0);
         var clientRegion = new PixelRect(
             hitRegion.Left - host.Rect.Left, hitRegion.Top - host.Rect.Top,
             hitRegion.Right - host.Rect.Left, hitRegion.Bottom - host.Rect.Top);
@@ -406,20 +440,31 @@ public partial class TaskbarWidgetWindow : Window
     }
 
     /// <summary>
-    /// Switches between the default artwork-left layout and the mirrored right-aligned one. The
-    /// scroll direction stays unchanged; <see cref="PrepareMarquee"/> positions the marquee text.
+    /// Switches between the default artwork-left layout, the mirrored right-aligned one and the
+    /// cover-only one for vertical taskbars. The scroll direction stays unchanged;
+    /// <see cref="PrepareMarquee"/> positions the marquee text.
     /// </summary>
-    private void UpdateLyricAlignment(HostContext? host)
+    private void UpdateLayoutMode(HostContext? host)
     {
-        var rightAligned = TaskbarPresentation.UseRightAlignedLayout(
+        var vertical = host?.IsVertical ?? false;
+        var rightAligned = !vertical && TaskbarPresentation.UseRightAlignedLayout(
             _rightAlignedLyricsEnabled,
             host?.Alignment ?? TaskbarAlignment.Center);
-        if (rightAligned == _isRightAligned)
+        if (vertical == _isVertical && rightAligned == _isRightAligned)
         {
             return;
         }
 
+        if (vertical != _isVertical)
+        {
+            SetVerticalLayout(vertical);
+        }
         _isRightAligned = rightAligned;
+        if (vertical)
+        {
+            return;
+        }
+
         ArtworkColumn.Width = rightAligned
             ? new GridLength(1, GridUnitType.Star)
             : new GridLength(ArtworkColumnWidth);
@@ -476,7 +521,7 @@ public partial class TaskbarWidgetWindow : Window
                 !NativeMethods.GetWindowRect(layout.Host.Handle, out var rect) ||
                 rect.ToPixelRect() != layout.Host.Rect ||
                 NativeMethods.GetDpiForWindow(layout.Host.Handle) != layout.Host.Dpi ||
-                !ApplyPlacement(position, layout))
+                !ApplyPlacement(AlongTaskbar(position, layout.Host), layout))
             {
                 DetachAndHide();
                 return;
@@ -519,7 +564,7 @@ public partial class TaskbarWidgetWindow : Window
     }
 
     private async Task<AutomationBounds> GetAutomationBoundsAsync(
-        nint taskbarHandle, bool findTrayIcons, CancellationToken cancellationToken)
+        nint taskbarHandle, bool findTrayIcons, bool isVertical, CancellationToken cancellationToken)
     {
         if (_automationQuery is { IsCompleted: false })
         {
@@ -527,7 +572,7 @@ public partial class TaskbarWidgetWindow : Window
             return default;
         }
 
-        _automationQuery = Task.Run(() => QueryAutomationBounds(taskbarHandle, findTrayIcons));
+        _automationQuery = Task.Run(() => QueryAutomationBounds(taskbarHandle, findTrayIcons, isVertical));
         try
         {
             return await _automationQuery.WaitAsync(TimeSpan.FromMilliseconds(700), cancellationToken);
@@ -547,27 +592,29 @@ public partial class TaskbarWidgetWindow : Window
         }
     }
 
-    private static AutomationBounds QueryAutomationBounds(nint taskbarHandle, bool findTrayIcons)
+    private static AutomationBounds QueryAutomationBounds(nint taskbarHandle, bool findTrayIcons, bool isVertical)
     {
         var root = AutomationElement.FromHandle(taskbarHandle);
         var frame = FindAutomationRect(root, "TaskbarFrame");
         var systemTray = FindAutomationRect(root, "SystemTrayFrame");
         if (systemTray is null && findTrayIcons && frame is PixelRect taskbarFrame)
         {
-            systemTray = FindTrayIconsRect(root, taskbarFrame);
+            systemTray = FindTrayIconsRect(root, taskbarFrame, isVertical);
         }
+        var widgets = FindAutomationRect(root, "WidgetsButton");
         return new AutomationBounds(
             true,
             frame,
-            FindAutomationRect(root, "WidgetsButton"),
-            systemTray);
+            widgets,
+            systemTray,
+            isVertical && frame is PixelRect bar ? FindIconsBottom(root, bar, widgets) : null);
     }
 
     /// <summary>
     /// Secondary taskbars have no TrayNotifyWnd or SystemTrayFrame; their clock and notification
-    /// buttons are bare SystemTrayIcon elements on the right.
+    /// buttons are bare SystemTrayIcon elements on the right, or at the bottom of a vertical one.
     /// </summary>
-    private static PixelRect? FindTrayIconsRect(AutomationElement root, PixelRect frame)
+    private static PixelRect? FindTrayIconsRect(AutomationElement root, PixelRect frame, bool isVertical)
     {
         PixelRect? union = null;
         foreach (AutomationElement element in root.FindAll(
@@ -575,7 +622,9 @@ public partial class TaskbarWidgetWindow : Window
             new PropertyCondition(AutomationElement.AutomationIdProperty, "SystemTrayIcon")))
         {
             var bounds = element.Current.BoundingRectangle;
-            if (bounds.IsEmpty || bounds.Left + bounds.Width / 2 < frame.CenterX)
+            if (bounds.IsEmpty || (isVertical
+                ? bounds.Top + bounds.Height / 2 < frame.CenterY
+                : bounds.Left + bounds.Width / 2 < frame.CenterX))
             {
                 continue;
             }
@@ -641,7 +690,7 @@ public partial class TaskbarWidgetWindow : Window
         }
 
         var rect = nativeRect.ToPixelRect();
-        return rect.IsEmpty || rect.Height >= rect.Width
+        return rect.IsEmpty
             ? null
             : new HostContext(handle, rect, Math.Max(96u, NativeMethods.GetDpiForWindow(handle)), GetTaskbarAlignment());
     }
@@ -693,12 +742,14 @@ public partial class TaskbarWidgetWindow : Window
 
         // Called on every host refresh; rebuilding the brushes each time would redraw all text
         // and cut short a running hover animation.
-        if (_isLightTheme == isLight)
+        var accent = ReadAccentColor();
+        if (_isLightTheme == isLight && _accentColor == accent)
         {
             return;
         }
 
         _isLightTheme = isLight;
+        _accentColor = accent;
         Foreground = new SolidColorBrush(isLight
             ? Color.FromRgb(0x1C, 0x1C, 0x1C)
             : Colors.White);
@@ -714,7 +765,9 @@ public partial class TaskbarWidgetWindow : Window
         Resources["PlaybackButtonPressedBrush"] = new SolidColorBrush(isLight
             ? Color.FromArgb(0x20, 0x00, 0x00, 0x00)
             : Color.FromArgb(0x34, 0xFF, 0xFF, 0xFF));
-        SetRootBackground(_isPointerOver ? _hoverBackgroundColor : _idleBackgroundColor, animate: false);
+        SetRootBackground(
+            !_isPointerOver ? _idleBackgroundColor : _isVertical ? VerticalHoverColor : _hoverBackgroundColor,
+            animate: false);
     }
 
     /// <summary>
@@ -828,6 +881,7 @@ public partial class TaskbarWidgetWindow : Window
         _hostContext = null;
         _automationQuery = null;
         _automationFrame = null;
+        _iconsBottom = null;
         _widgetSize = null;
         _appliedLayout = null;
     }
@@ -837,6 +891,7 @@ public partial class TaskbarWidgetWindow : Window
         StopPlacementAnimation();
         _placementAnimation.Reset();
         _animationLayout = null;
+        ResetExpansion();
         Opacity = 0;
         if (Handle != nint.Zero)
         {
@@ -854,6 +909,12 @@ public partial class TaskbarWidgetWindow : Window
         }
 
         _isPointerOver = true;
+        if (_isVertical)
+        {
+            SetRootBackground(VerticalHoverColor, animate: true);
+            RestartHoverTimer(ExpandDelay);
+            return;
+        }
         // An interrupted transition never reaches the completion that starts the marquee.
         var interruptedTransition = OutgoingInfoPanel.Visibility == Visibility.Visible;
         StopLyricTransition();
@@ -870,6 +931,11 @@ public partial class TaskbarWidgetWindow : Window
     private void RootBorder_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e)
     {
         _isPointerOver = false;
+        if (_isVertical)
+        {
+            RestartHoverTimer(CollapseDelay);
+            return;
+        }
         ControlsPanel.IsHitTestVisible = false;
         AnimatePanel(ControlsPanel, 0, 2, 100);
         AnimatePanel(InfoPanel, 1, 0, 167);
@@ -968,6 +1034,10 @@ public partial class TaskbarWidgetWindow : Window
     private (double Primary, double Secondary) PrepareMarquee()
     {
         StopMarquee();
+        if (_isVertical)
+        {
+            return (0, 0);
+        }
         TitleText.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
         ScrollingArtistText.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
         var scrollSecondary = TaskbarPresentation.ShouldSynchronizeMarquee(_state);

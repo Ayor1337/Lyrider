@@ -165,6 +165,56 @@ public sealed class TaskbarWidgetTests
     }
 
     [TestMethod]
+    public void CalculateVertical_TrayAtBottom_PlacesPlayerCenteredAboveTray()
+    {
+        var result = TaskbarPlacement.CalculateVertical(
+            new PixelRect(0, 0, 72, 1600),
+            null,
+            new PixelRect(0, 1126, 72, 1600),
+            60,
+            219,
+            12);
+
+        Assert.AreEqual(new PixelPoint(6, 895), result);
+    }
+
+    [TestMethod]
+    public void CalculateVertical_WidgetsAboveTray_PlacesPlayerAboveWidgets()
+    {
+        var result = TaskbarPlacement.CalculateVertical(
+            new PixelRect(2488, 0, 2560, 1600),
+            new PixelRect(2488, 1040, 2560, 1112),
+            new PixelRect(2488, 1126, 2560, 1600),
+            60,
+            219,
+            12);
+
+        Assert.AreEqual(new PixelPoint(2494, 809), result);
+    }
+
+    [TestMethod]
+    public void CalculateVertical_WithoutTray_DoesNotGuessAnAnchor()
+    {
+        var result = TaskbarPlacement.CalculateVertical(
+            new PixelRect(0, 0, 72, 1600),
+            new PixelRect(0, 0, 72, 72),
+            null,
+            60,
+            219,
+            12);
+
+        Assert.IsNull(result);
+    }
+
+    [DataTestMethod]
+    [DataRow(895, 545, true)]
+    [DataRow(895, 895, true)]
+    [DataRow(895, 896, false)]
+    [DataRow(895, null, false)]
+    public void HasRoomToExpand_OnlyWhenKnownIconsEndAboveThePlayer(int expandedTop, int? iconsBottom, bool expected) =>
+        Assert.AreEqual(expected, TaskbarPlacement.HasRoomToExpand(expandedTop, iconsBottom));
+
+    [TestMethod]
     public void CalculateHitRegion_WithoutPadding_MatchesVisibleBackgroundBounds()
     {
         var result = TaskbarPlacement.CalculateHitRegion(

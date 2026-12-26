@@ -196,6 +196,142 @@ public sealed class TaskbarWidgetWindowTests
         });
     }
 
+    [DataTestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void PointerHover_VerticalTaskbar_ExpandsOnlyWithRoomAndCollapsesAfterLeaving(bool hasRoom)
+    {
+        RunOnSta(() =>
+        {
+            var window = new TaskbarWidgetWindow();
+            try
+            {
+                UseVerticalTaskbar(window);
+                window.SetPlaybackState(CreateState("A long lyric that must overflow the viewport", 0));
+                SetField(window, "_hasRoomToExpand", hasRoom);
+                var root = Find<Border>(window, "RootBorder");
+                var clip = (RectangleGeometry)root.Clip;
+                var controls = Find<StackPanel>(window, "ControlsPanel");
+                var collapsed = new Rect(0, 104, 40, 40);
+                Assert.AreEqual(collapsed, clip.Rect);
+                Assert.IsFalse(ToolTipService.GetIsEnabled(Find<Button>(window, "PlayPauseButton")));
+                Assert.IsNull(Find<Grid>(window, "PrimaryMarqueeViewport").OpacityMask,
+                    "The hidden lyric must not keep a marquee running.");
+
+                root.Measure(new Size(40, 144));
+                root.Arrange(new Rect(0, 0, 40, 144));
+                root.UpdateLayout();
+                foreach (var name in new[] { "ArtworkBorder", "NextButton" })
+                {
+                    var element = Find<FrameworkElement>(window, name);
+                    Assert.AreEqual(20, element.TranslatePoint(new Point(element.ActualWidth / 2, 0), root).X, 0.01,
+                        $"{name} must be centered on the taskbar.");
+                }
+
+                InvokeHandler(window, "RootBorder_MouseEnter");
+                WaitForTransition();
+                Assert.AreEqual(hasRoom ? new Rect(0, 0, 40, 144) : collapsed, clip.Rect);
+                Assert.AreEqual(hasRoom, controls.IsHitTestVisible);
+                Assert.AreEqual(hasRoom ? 1 : 0, Find<Button>(window, "PreviousButton").Opacity, 0.01);
+
+                InvokeHandler(window, "RootBorder_MouseLeave");
+                WaitForTransition();
+                WaitForTransition();
+                Assert.AreEqual(collapsed, clip.Rect);
+                Assert.IsFalse(controls.IsHitTestVisible);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    [DataTestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void PointerHover_BackgroundUsesAccentColorOnlyOnVerticalTaskbar(bool vertical)
+    {
+        RunOnSta(() =>
+        {
+            var window = new TaskbarWidgetWindow();
+            try
+            {
+                if (vertical)
+                {
+                    UseVerticalTaskbar(window);
+                }
+                window.SetPlaybackState(CreateState("Lyric", 0));
+                SetField(window, "_accentColor", Color.FromRgb(0xC0, 0x20, 0x60));
+
+                InvokeHandler(window, "RootBorder_MouseEnter");
+                WaitForTransition();
+
+                var color = ((SolidColorBrush)Find<Border>(window, "RootBorder").Background).Color;
+                var usesAccent = (color.R, color.G, color.B) == ((byte)0xC0, (byte)0x20, (byte)0x60);
+                Assert.AreEqual(vertical, usesAccent);
+                Assert.IsTrue(color.A < 0x80, "The taskbar must keep showing through.");
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    [TestMethod]
+    public void UpdateLayoutMode_BackToHorizontal_RestoresTheDefaultLayout()
+    {
+        RunOnSta(() =>
+        {
+            var window = new TaskbarWidgetWindow();
+            try
+            {
+                UseVerticalTaskbar(window);
+                SetTaskbarAlignment(window, TaskbarAlignment.Center);
+                UpdateLayoutMode(window);
+                window.SetPlaybackState(CreateState("A long lyric that must overflow the viewport", 0));
+                Layout(window);
+                DrainDispatcher();
+
+                var root = Find<Border>(window, "RootBorder");
+                Assert.AreEqual(216, root.Width);
+                Assert.AreEqual(40, root.Height);
+                Assert.IsNull(root.Clip);
+                Assert.AreEqual(1, Grid.GetColumn(Find<Grid>(window, "InfoHost")));
+                Assert.AreEqual(Orientation.Horizontal, Find<StackPanel>(window, "ControlsPanel").Orientation);
+                Assert.AreEqual(0, Find<StackPanel>(window, "ControlsPanel").Opacity);
+                Assert.AreEqual(1, Find<Button>(window, "NextButton").Opacity);
+                Assert.IsTrue(ToolTipService.GetIsEnabled(Find<Button>(window, "NextButton")));
+                Assert.AreEqual(34, Find<Button>(window, "NextButton").Width);
+                Assert.IsNotNull(Find<Grid>(window, "PrimaryMarqueeViewport").OpacityMask,
+                    "The marquee must resume on a horizontal taskbar.");
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    private static void UseVerticalTaskbar(TaskbarWidgetWindow window)
+    {
+        SetHost(window, new PixelRect(0, 0, 48, 1080), TaskbarAlignment.Left);
+        UpdateLayoutMode(window);
+    }
+
+    private static void UpdateLayoutMode(TaskbarWidgetWindow window)
+    {
+        var host = typeof(TaskbarWidgetWindow).GetField("_hostContext", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(window);
+        typeof(TaskbarWidgetWindow).GetMethod("UpdateLayoutMode", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .Invoke(window, [host]);
+    }
+
+    private static void SetField(TaskbarWidgetWindow window, string name, object value) =>
+        typeof(TaskbarWidgetWindow).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!
+            .SetValue(window, value);
+
     private static void AssertRestsOnRightEdge(
         TaskbarWidgetWindow window, string lineName, string copyName, string text, double fontSize, double viewportWidth)
     {
@@ -263,10 +399,13 @@ public sealed class TaskbarWidgetWindowTests
         root.UpdateLayout();
     }
 
-    private static void SetTaskbarAlignment(TaskbarWidgetWindow window, TaskbarAlignment alignment)
+    private static void SetTaskbarAlignment(TaskbarWidgetWindow window, TaskbarAlignment alignment) =>
+        SetHost(window, new PixelRect(0, 0, 1920, 48), alignment);
+
+    private static void SetHost(TaskbarWidgetWindow window, PixelRect taskbar, TaskbarAlignment alignment)
     {
         var hostType = typeof(TaskbarWidgetWindow).GetNestedType("HostContext", BindingFlags.NonPublic)!;
-        var host = Activator.CreateInstance(hostType, (nint)0, new PixelRect(0, 0, 1920, 48), (uint)96, alignment);
+        var host = Activator.CreateInstance(hostType, (nint)0, taskbar, (uint)96, alignment);
         typeof(TaskbarWidgetWindow).GetField("_hostContext", BindingFlags.Instance | BindingFlags.NonPublic)!
             .SetValue(window, host);
     }

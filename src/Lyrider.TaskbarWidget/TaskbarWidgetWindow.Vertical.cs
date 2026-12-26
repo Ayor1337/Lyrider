@@ -1,0 +1,288 @@
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Threading;
+using Color = System.Windows.Media.Color;
+
+namespace Lyrider.TaskbarWidget;
+
+/// <summary>
+/// The layout for vertical taskbars: only the cover shows, and hovering it opens the playback
+/// buttons above. The content always spans the expanded size; a clip and the window region decide
+/// how much of it is visible and clickable, so expanding needs no layout pass per frame.
+/// </summary>
+public partial class TaskbarWidgetWindow
+{
+    private const double CoverSize = 40;
+    // Three 32 px buttons with the same 4 px margin above and below as on both sides.
+    private const double ControlsHeight = 104;
+    private const double VerticalButtonSize = 32;
+    private const double ExpandedHeight = CoverSize + ControlsHeight;
+    private const double VerticalAnchorGap = 8;
+    private const double ButtonRevealOffset = 12;
+    private static readonly TimeSpan ExpandDelay = TimeSpan.FromMilliseconds(80);
+    private static readonly TimeSpan CollapseDelay = TimeSpan.FromMilliseconds(250);
+    private static readonly TimeSpan ExpandDuration = TimeSpan.FromMilliseconds(220);
+    private static readonly TimeSpan CollapseDuration = TimeSpan.FromMilliseconds(160);
+    private static readonly TimeSpan ButtonStagger = TimeSpan.FromMilliseconds(30);
+    private static readonly Rect CollapsedClip = new(0, ControlsHeight, CoverSize, CoverSize);
+    private static readonly Rect ExpandedClip = new(0, 0, CoverSize, ExpandedHeight);
+
+    private readonly DispatcherTimer _hoverTimer = new();
+    private Color? _accentColor;
+    private RectangleGeometry? _expansionClip;
+    private int? _iconsBottom;
+    private int _expansionGeneration;
+    private bool _isVertical;
+    private bool _isExpanded;
+    private bool _hasRoomToExpand;
+    private bool _reservesExpandedArea;
+
+    /// <summary>
+    /// The Windows accent color, translucent so the taskbar keeps showing through and the icons
+    /// stay readable on any accent. Falls back to the neutral hover color without one.
+    /// </summary>
+    private Color VerticalHoverColor => _accentColor is Color accent
+        ? Color.FromArgb(_isLightTheme == true ? (byte)0x40 : (byte)0x59, accent.R, accent.G, accent.B)
+        : _hoverBackgroundColor;
+
+    private static Color? ReadAccentColor()
+    {
+        try
+        {
+            var accent = new Windows.UI.ViewManagement.UISettings()
+                .GetColorValue(Windows.UI.ViewManagement.UIColorType.Accent);
+            return Color.FromRgb(accent.R, accent.G, accent.B);
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Swaps the axes on a vertical taskbar, so X always runs along the bar.</summary>
+    private static PixelPoint AlongTaskbar(PixelPoint point, HostContext host) =>
+        host.IsVertical ? new PixelPoint(point.Y, point.X) : point;
+
+    private void SetVerticalLayout(bool vertical)
+    {
+        StopLyricTransition();
+        StopMarquee();
+        ResetExpansion();
+        _isVertical = vertical;
+        _expansionClip = vertical ? new RectangleGeometry(CollapsedClip, 6, 6) : null;
+        RootBorder.Clip = _expansionClip;
+        RootBorder.Width = vertical ? CoverSize : LogicalWidth;
+        RootBorder.Height = vertical ? ExpandedHeight : LogicalHeight;
+        TextLayer.Visibility = vertical ? Visibility.Collapsed : Visibility.Visible;
+
+        // The horizontal columns and margins are the XAML defaults; UpdateLayoutMode adjusts them.
+        // The vertical layout is narrower than the artwork column, which would push it off center.
+        ArtworkColumn.Width = new GridLength(vertical ? 0 : ArtworkColumnWidth);
+        InfoColumn.Width = new GridLength(1, GridUnitType.Star);
+        Grid.SetColumn(ArtworkBorder, 0);
+        Grid.SetColumn(InfoHost, vertical ? 0 : 1);
+        Grid.SetColumnSpan(ArtworkBorder, vertical ? 2 : 1);
+        Grid.SetColumnSpan(InfoHost, vertical ? 2 : 1);
+        ArtworkBorder.HorizontalAlignment = vertical
+            ? System.Windows.HorizontalAlignment.Center
+            : System.Windows.HorizontalAlignment.Left;
+        ArtworkBorder.VerticalAlignment = vertical ? VerticalAlignment.Bottom : VerticalAlignment.Center;
+        ArtworkBorder.Margin = vertical ? new Thickness(0, 0, 0, 2) : default;
+        InfoHost.Margin = vertical ? default : new Thickness(6, 0, 2, 0);
+        InfoHost.Height = vertical ? ControlsHeight : double.NaN;
+        InfoHost.VerticalAlignment = vertical ? VerticalAlignment.Top : VerticalAlignment.Stretch;
+
+        ControlsPanel.BeginAnimation(OpacityProperty, null);
+        ControlsPanel.Orientation = vertical
+            ? System.Windows.Controls.Orientation.Vertical
+            : System.Windows.Controls.Orientation.Horizontal;
+        ControlsPanel.Opacity = vertical ? 1 : 0;
+        ControlsPanel.IsHitTestVisible = false;
+        var controlsTransform = (TranslateTransform)ControlsPanel.RenderTransform;
+        controlsTransform.BeginAnimation(TranslateTransform.XProperty, null);
+        controlsTransform.X = vertical ? 0 : 2;
+        foreach (var button in new[] { PreviousButton, PlayPauseButton, NextButton })
+        {
+            button.BeginAnimation(OpacityProperty, null);
+            button.Opacity = vertical ? 0 : 1;
+            button.RenderTransform = vertical ? new TranslateTransform(0, ButtonRevealOffset) : Transform.Identity;
+            ToolTipService.SetIsEnabled(button, !vertical);
+            if (vertical)
+            {
+                button.Width = VerticalButtonSize;
+            }
+            else
+            {
+                button.ClearValue(WidthProperty);
+            }
+        }
+    }
+
+    private void UpdateRoomToExpand(HostContext host, int expandedTop)
+    {
+        _hasRoomToExpand = host.IsVertical && TaskbarPlacement.HasRoomToExpand(expandedTop, _iconsBottom);
+        if (!_hasRoomToExpand)
+        {
+            SetExpanded(false);
+        }
+    }
+
+    private void RestartHoverTimer(TimeSpan delay)
+    {
+        _hoverTimer.Stop();
+        _hoverTimer.Interval = delay;
+        _hoverTimer.Start();
+    }
+
+    private void HoverTimer_Tick(object? sender, EventArgs e)
+    {
+        _hoverTimer.Stop();
+        if (!_isPointerOver)
+        {
+            SetRootBackground(_idleBackgroundColor, animate: true);
+        }
+        SetExpanded(_isPointerOver && _hasRoomToExpand);
+    }
+
+    private void SetExpanded(bool expanded)
+    {
+        if (_isExpanded == expanded || _expansionClip is not { } clip)
+        {
+            return;
+        }
+
+        _isExpanded = expanded;
+        var generation = ++_expansionGeneration;
+        if (expanded)
+        {
+            SetReservesExpandedArea(true);
+        }
+
+        ControlsPanel.IsHitTestVisible = expanded;
+        // The button nearest the cover comes first.
+        AnimateButton(NextButton, expanded, TimeSpan.Zero);
+        AnimateButton(PlayPauseButton, expanded, ButtonStagger);
+        AnimateButton(PreviousButton, expanded, ButtonStagger * 2);
+
+        var current = clip.Rect;
+        clip.Rect = expanded ? ExpandedClip : CollapsedClip;
+        var animation = new RectAnimation(current, clip.Rect, expanded ? ExpandDuration : CollapseDuration)
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+            FillBehavior = FillBehavior.Stop
+        };
+        animation.Completed += (_, _) =>
+        {
+            if (!expanded && generation == _expansionGeneration)
+            {
+                SetReservesExpandedArea(false);
+            }
+        };
+        clip.BeginAnimation(RectangleGeometry.RectProperty, animation);
+    }
+
+    private static void AnimateButton(UIElement button, bool visible, TimeSpan delay)
+    {
+        var transform = (TranslateTransform)button.RenderTransform;
+        var opacity = button.Opacity;
+        var offset = transform.Y;
+        button.Opacity = visible ? 1 : 0;
+        transform.Y = visible ? 0 : ButtonRevealOffset;
+        // Hiding is quick and in step; only the reveal is staggered.
+        var start = visible ? delay : TimeSpan.Zero;
+        var duration = TimeSpan.FromMilliseconds(visible ? 160 : 100);
+        button.BeginAnimation(OpacityProperty, CreateDelayedAnimation(opacity, button.Opacity, start, duration));
+        transform.BeginAnimation(
+            TranslateTransform.YProperty, CreateDelayedAnimation(offset, transform.Y, start, duration));
+    }
+
+    // Holds the current value through the delay, which BeginTime would not.
+    private static DoubleAnimationUsingKeyFrames CreateDelayedAnimation(
+        double from, double to, TimeSpan delay, TimeSpan duration)
+    {
+        var animation = new DoubleAnimationUsingKeyFrames { FillBehavior = FillBehavior.Stop };
+        animation.KeyFrames.Add(new DiscreteDoubleKeyFrame(from, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+        animation.KeyFrames.Add(new DiscreteDoubleKeyFrame(from, KeyTime.FromTimeSpan(delay)));
+        animation.KeyFrames.Add(new EasingDoubleKeyFrame(
+            to, KeyTime.FromTimeSpan(delay + duration), new CubicEase { EasingMode = EasingMode.EaseOut }));
+        return animation;
+    }
+
+    private void SetReservesExpandedArea(bool value)
+    {
+        if (_reservesExpandedArea == value)
+        {
+            return;
+        }
+
+        _reservesExpandedArea = value;
+        if (_animationLayout is AnimationLayout layout &&
+            _placementAnimation.GetPosition(_placementClock.Elapsed) is PixelPoint position &&
+            !ApplyPlacement(AlongTaskbar(position, layout.Host), layout))
+        {
+            DetachAndHide();
+        }
+    }
+
+    /// <summary>Returns to the bare cover at once, for when the widget hides or changes layout.</summary>
+    private void ResetExpansion()
+    {
+        _hoverTimer.Stop();
+        _hasRoomToExpand = false;
+        _reservesExpandedArea = false;
+        _expansionGeneration++;
+        if (_isVertical && !_isPointerOver)
+        {
+            // The stopped timer would have cleared the hover background.
+            SetRootBackground(_idleBackgroundColor, animate: false);
+        }
+        if (!_isExpanded || _expansionClip is not { } clip)
+        {
+            return;
+        }
+
+        _isExpanded = false;
+        ControlsPanel.IsHitTestVisible = false;
+        clip.BeginAnimation(RectangleGeometry.RectProperty, null);
+        clip.Rect = CollapsedClip;
+        foreach (var button in new[] { PreviousButton, PlayPauseButton, NextButton })
+        {
+            button.BeginAnimation(OpacityProperty, null);
+            button.Opacity = 0;
+            var transform = (TranslateTransform)button.RenderTransform;
+            transform.BeginAnimation(TranslateTransform.YProperty, null);
+            transform.Y = ButtonRevealOffset;
+        }
+    }
+
+    /// <summary>
+    /// The lower edge of everything on the app side of a vertical taskbar. A widgets button in the
+    /// lower half belongs to the tray side, where it is an anchor instead.
+    /// </summary>
+    private static int? FindIconsBottom(AutomationElement root, PixelRect frame, PixelRect? widgets)
+    {
+        var icons = root.FindAll(
+            TreeScope.Descendants,
+            new OrCondition(
+                new PropertyCondition(
+                    AutomationElement.ClassNameProperty, "Taskbar.TaskListButtonAutomationPeer"),
+                new PropertyCondition(AutomationElement.AutomationIdProperty, "StartButton"),
+                new PropertyCondition(AutomationElement.AutomationIdProperty, "SearchButton"),
+                new PropertyCondition(AutomationElement.AutomationIdProperty, "TaskViewButton")));
+        int? bottom = widgets is { IsEmpty: false } button && button.CenterY < frame.CenterY
+            ? button.Bottom
+            : null;
+        foreach (AutomationElement icon in icons)
+        {
+            var bounds = icon.Current.BoundingRectangle;
+            if (!bounds.IsEmpty)
+            {
+                bottom = Math.Max(bottom ?? int.MinValue, (int)Math.Round(bounds.Bottom));
+            }
+        }
+        return bottom;
+    }
+}
