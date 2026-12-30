@@ -1416,40 +1416,26 @@
                                     </Grid>
                                 </Grid>
                             </Border>
-                            <Border Style="{StaticResource SettingsCardStyle}">
-                                <Grid x:Name="TaskbarMonitorSettingsRow" RowSpacing="10" ColumnSpacing="24">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="260" />
-                                    </Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="Auto" />
-                                    </Grid.RowDefinitions>
-                                    <Grid Style="{StaticResource SettingsLabelHostStyle}">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <Border Style="{StaticResource SettingsIconStyle}">
-                                            <FontIcon FontSize="16" Glyph="&#xE7F4;" />
-                                        </Border>
-                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                            <TextBlock x:Uid="Main_128" FontWeight="SemiBold" Text="所在屏幕" />
-                                            <TextBlock x:Uid="Main_129" Style="{StaticResource SettingsDescriptionStyle}" Text="其他屏幕需先在 Windows 任务栏设置中开启“在所有显示器上显示我的任务栏”；所选屏幕不可用时回到主屏幕" />
-                                        </StackPanel>
+                            <Border Style="{StaticResource SettingsGroupCardStyle}">
+                                <StackPanel x:Name="TaskbarMonitorSettingsGroup">
+                                    <Grid Style="{StaticResource SettingsGroupHeaderStyle}">
+                                        <Grid Style="{StaticResource SettingsLabelHostStyle}">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Style="{StaticResource SettingsIconStyle}">
+                                                <FontIcon FontSize="16" Glyph="&#xE7F4;" />
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <TextBlock x:Uid="Main_128" FontWeight="SemiBold" Text="显示屏幕" />
+                                                <TextBlock x:Uid="Main_129" Style="{StaticResource SettingsDescriptionStyle}" Text="可多选，勾选的屏幕会同时显示。其他屏幕需先在 Windows 任务栏设置中开启“在所有显示器上显示我的任务栏”；勾选的屏幕都不可用时回到主屏幕" />
+                                            </StackPanel>
+                                        </Grid>
                                     </Grid>
-                                    <Grid
-                                        Grid.Column="1"
-                                        Style="{StaticResource SettingsControlHostStyle}"
-                                        Width="260"
-                                        HorizontalAlignment="Right"
-                                        VerticalAlignment="Center">
-                                        <ComboBox
-                                            x:Name="TaskbarMonitorComboBox"
-                                            HorizontalAlignment="Stretch" />
-                                    </Grid>
-                                </Grid>
+                                    <!-- 每个显示器一行，由 LoadTaskbarMonitorOptions 填充。 -->
+                                    <StackPanel x:Name="TaskbarMonitorsPanel" />
+                                </StackPanel>
                             </Border>
                         </StackPanel>
                     </StackPanel>
@@ -2014,117 +2000,6 @@
                     <StackPanel Spacing="4" Visibility="Collapsed">
                         <TextBlock x:Uid="Main_100" Style="{StaticResource SettingsSectionHeaderStyle}" Text="实验" />
                         <StackPanel Spacing="4">
-                            <Border Style="{StaticResource SettingsCardStyle}">
-                                <Grid x:Name="TaskbarLyricsAlignmentSettingsRow" RowSpacing="10" ColumnSpacing="24">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="260" />
-                                    </Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="Auto" />
-                                    </Grid.RowDefinitions>
-                                    <Grid Style="{StaticResource SettingsLabelHostStyle}">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <Border Style="{StaticResource SettingsIconStyle}">
-                                            <FontIcon FontSize="16" Glyph="&#xE8E2;" />
-                                        </Border>
-                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                            <TextBlock x:Uid="Main_098" FontWeight="SemiBold" Text="任务栏歌词右对齐" />
-                                            <TextBlock x:Uid="Main_099" Style="{StaticResource SettingsDescriptionStyle}" Text="任务栏图标靠左时生效：歌词在封面左侧右对齐，封面移到最右侧" />
-                                        </StackPanel>
-                                    </Grid>
-                                    <Grid
-                                        Grid.Column="1"
-                                        Style="{StaticResource SettingsControlHostStyle}"
-                                        Width="260"
-                                        HorizontalAlignment="Right"
-                                        VerticalAlignment="Center">
-                                        <ToggleSwitch
-                                            x:Name="TaskbarLyricsAlignmentToggle"
-                                            Style="{StaticResource SettingsToggleStyle}"
-                                            HorizontalAlignment="Right"
-                                            VerticalAlignment="Center" />
-                                    </Grid>
-                                </Grid>
-                            </Border>
-                            <Border Style="{StaticResource SettingsCardStyle}">
-                                <Grid x:Name="TaskbarLyricsScrollingSettingsRow" RowSpacing="10" ColumnSpacing="24">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="260" />
-                                    </Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="Auto" />
-                                    </Grid.RowDefinitions>
-                                    <Grid Style="{StaticResource SettingsLabelHostStyle}">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <Border Style="{StaticResource SettingsIconStyle}">
-                                            <FontIcon FontSize="16" Glyph="&#xE8AB;" />
-                                        </Border>
-                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                            <TextBlock x:Uid="Main_107" FontWeight="SemiBold" Text="任务栏翻译独立滚动" />
-                                            <TextBlock x:Uid="Main_108" Style="{StaticResource SettingsDescriptionStyle}" Text="歌词与翻译各自按长度滚动，放得下的一行保持不动" />
-                                        </StackPanel>
-                                    </Grid>
-                                    <Grid
-                                        Grid.Column="1"
-                                        Style="{StaticResource SettingsControlHostStyle}"
-                                        Width="260"
-                                        HorizontalAlignment="Right"
-                                        VerticalAlignment="Center">
-                                        <ToggleSwitch
-                                            x:Name="TaskbarLyricsScrollingToggle"
-                                            Style="{StaticResource SettingsToggleStyle}"
-                                            HorizontalAlignment="Right"
-                                            VerticalAlignment="Center" />
-                                    </Grid>
-                                </Grid>
-                            </Border>
-                            <Border Style="{StaticResource SettingsCardStyle}">
-                                <Grid x:Name="TaskbarFullscreenHandoffSettingsRow" RowSpacing="10" ColumnSpacing="24">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="260" />
-                                    </Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="Auto" />
-                                    </Grid.RowDefinitions>
-                                    <Grid Style="{StaticResource SettingsLabelHostStyle}">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <Border Style="{StaticResource SettingsIconStyle}">
-                                            <FontIcon FontSize="16" Glyph="&#xE740;" />
-                                        </Border>
-                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                            <TextBlock x:Uid="Main_124" FontWeight="SemiBold" Text="全屏时换到其他屏幕的任务栏" />
-                                            <TextBlock x:Uid="Main_125" Style="{StaticResource SettingsDescriptionStyle}" Text="所选屏幕有独占或无边框全屏程序时，任务栏挂件移到空闲屏幕的任务栏，退出全屏后移回" />
-                                        </StackPanel>
-                                    </Grid>
-                                    <Grid
-                                        Grid.Column="1"
-                                        Style="{StaticResource SettingsControlHostStyle}"
-                                        Width="260"
-                                        HorizontalAlignment="Right"
-                                        VerticalAlignment="Center">
-                                        <ToggleSwitch
-                                            x:Name="TaskbarFullscreenHandoffToggle"
-                                            Style="{StaticResource SettingsToggleStyle}"
-                                            HorizontalAlignment="Right"
-                                            VerticalAlignment="Center" />
-                                    </Grid>
-                                </Grid>
-                            </Border>
                             <Border Style="{StaticResource SettingsCardStyle}">
                                 <Grid x:Name="ExitWithCiderSettingsRow" RowSpacing="10" ColumnSpacing="24">
                                     <Grid.ColumnDefinitions>

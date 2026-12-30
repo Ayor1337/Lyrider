@@ -139,34 +139,28 @@ public sealed class SettingsLayoutTests
     }
 
     [TestMethod]
-    public void SettingsPage_ExperimentalSection_OwnsTaskbarLyricsCardsAboveCiderConnection()
+    public void SettingsPage_ExperimentalSection_OwnsItsCardsAboveCiderConnection()
     {
         var document = XDocument.Load(Path.Combine(
             AppContext.BaseDirectory,
             "Fixtures",
             "MainWindow.xaml"));
 
-        foreach (var toggleName in new[] { "TaskbarLyricsAlignmentToggle", "TaskbarLyricsScrollingToggle", "TaskbarFullscreenHandoffToggle", "ExitWithCiderToggle", "LeadingLyricCreditsToggle" })
+        foreach (var toggleName in new[] { "ExitWithCiderToggle", "LeadingLyricCreditsToggle" })
         {
             Assert.AreEqual("ToggleSwitch", FindNamedElement(document, toggleName)?.Name.LocalName);
         }
 
-        var card = FindNamedElement(document, "TaskbarLyricsAlignmentSettingsRow")?.Parent;
-        Assert.IsNotNull(card);
-        Assert.AreEqual("Border", card!.Name.LocalName);
-        var scrollingCard = FindNamedElement(document, "TaskbarLyricsScrollingSettingsRow")?.Parent;
-        Assert.IsNotNull(scrollingCard);
-        var fullscreenHandoffCard = FindNamedElement(document, "TaskbarFullscreenHandoffSettingsRow")?.Parent;
-        Assert.IsNotNull(fullscreenHandoffCard);
         var exitWithCiderCard = FindNamedElement(document, "ExitWithCiderSettingsRow")?.Parent;
         Assert.IsNotNull(exitWithCiderCard);
+        Assert.AreEqual("Border", exitWithCiderCard!.Name.LocalName);
         var leadingCreditsCard = FindNamedElement(document, "LeadingLyricCreditsSettingsRow")?.Parent;
         Assert.IsNotNull(leadingCreditsCard);
 
         // The experimental cards form a section of their own instead of sharing the "歌词与播放" cards.
-        var cards = card.Parent;
+        var cards = exitWithCiderCard.Parent;
         Assert.IsNotNull(cards);
-        CollectionAssert.AreEqual(new[] { card, scrollingCard, fullscreenHandoffCard, exitWithCiderCard, leadingCreditsCard }, cards!.Elements().ToArray());
+        CollectionAssert.AreEqual(new[] { exitWithCiderCard, leadingCreditsCard }, cards!.Elements().ToArray());
         var section = cards.Parent;
         Assert.IsNotNull(section);
         var heading = section!.Elements().First();
@@ -241,9 +235,9 @@ public sealed class SettingsLayoutTests
 
         AssertSectionRows(sections[0], "SilentStartupSettingsRow", "MinimizeToTraySettingsRow",
             "LyricsCacheLocationSettingsRow", "LyricsCacheClearSettingsRow", "AppUpdateSettingsRow");
-        AssertSectionRows(sections[3], "TaskbarWidgetSettingsRow", "TaskbarLyricsSettingsRow", "TaskbarMonitorSettingsRow");
-        Assert.AreEqual("ComboBox", FindNamedElement(document, "TaskbarMonitorComboBox")?.Name.LocalName);
-        Assert.IsTrue(FindNamedElement(document, "TaskbarMonitorComboBox")!.Ancestors().Contains(sections[3]));
+        AssertSectionRows(sections[3], "TaskbarWidgetSettingsRow", "TaskbarLyricsSettingsRow", "TaskbarMonitorSettingsGroup");
+        Assert.AreEqual("StackPanel", FindNamedElement(document, "TaskbarMonitorsPanel")?.Name.LocalName);
+        Assert.IsTrue(FindNamedElement(document, "TaskbarMonitorsPanel")!.Ancestors().Contains(sections[3]));
     }
 
     private static void AssertSectionRows(XElement section, params string[] rowNames) =>

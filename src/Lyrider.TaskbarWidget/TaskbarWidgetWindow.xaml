@@ -216,7 +216,7 @@
                                 TextTrimming="CharacterEllipsis"
                                 TextWrapping="NoWrap" />
                             <Canvas
-                                x:Name="SynchronizedSecondaryMarquee"
+                                x:Name="SecondaryMarqueeHost"
                                 Visibility="Collapsed">
                                 <StackPanel
                                     x:Name="SecondaryMarqueePanel"

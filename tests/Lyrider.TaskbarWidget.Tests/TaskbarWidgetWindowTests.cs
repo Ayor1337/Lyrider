@@ -13,15 +13,14 @@ namespace Lyrider.TaskbarWidget.Tests;
 public sealed class TaskbarWidgetWindowTests
 {
     [DataTestMethod]
-    [DataRow(true, TaskbarAlignment.Left, "Short", "Next", false, 1)]
-    [DataRow(true, TaskbarAlignment.Left, "Short", "Translation", true, 1)]
-    [DataRow(true, TaskbarAlignment.Left, "Short", "Next", false, -1)]
-    [DataRow(true, TaskbarAlignment.Left, "A long lyric that must overflow the viewport", "Next", false, 1)]
-    [DataRow(true, TaskbarAlignment.Left, "Short", "A long translation that must overflow the viewport", true, 1)]
-    [DataRow(false, TaskbarAlignment.Left, "Short", "Next", false, 1)]
-    [DataRow(true, TaskbarAlignment.Center, "Short", "Next", false, 1)]
+    [DataRow(TaskbarAlignment.Left, "Short", "Next", false, 1)]
+    [DataRow(TaskbarAlignment.Left, "Short", "Translation", true, 1)]
+    [DataRow(TaskbarAlignment.Left, "Short", "Next", false, -1)]
+    [DataRow(TaskbarAlignment.Left, "A long lyric that must overflow the viewport", "Next", false, 1)]
+    [DataRow(TaskbarAlignment.Left, "Short", "A long translation that must overflow the viewport", true, 1)]
+    [DataRow(TaskbarAlignment.Center, "Short", "Next", false, 1)]
     public void SetPlaybackState_LyricChanges_AlignsBeforeTransitionCompletes(
-        bool rightAlignEnabled, TaskbarAlignment alignment, string lyric, string secondary,
+        TaskbarAlignment alignment, string lyric, string secondary,
         bool translation, int index)
     {
         RunOnSta(() =>
@@ -30,7 +29,6 @@ public sealed class TaskbarWidgetWindowTests
             try
             {
                 SetTaskbarAlignment(window, alignment);
-                window.SetRightAlignedLyrics(rightAlignEnabled);
                 window.SetPlaybackState(CreateState("Previous line", 0));
                 Layout(window);
                 DrainDispatcher();
@@ -45,17 +43,10 @@ public sealed class TaskbarWidgetWindowTests
                 Layout(window);
                 var title = Find<TextBlock>(window, "TitleText");
                 var viewport = Find<Grid>(window, "TextViewport");
-                var contentWidth = translation
-                    ? Math.Max(title.DesiredSize.Width, Find<TextBlock>(window, "ScrollingArtistText").DesiredSize.Width)
-                    : title.DesiredSize.Width;
-                // Overflowing text rests at zero; its right-aligned inset lives in the text padding.
-                var expected = rightAlignEnabled && alignment == TaskbarAlignment.Left
+                // Overflowing text rests at zero; text that fits hugs the right edge when mirrored.
+                var expected = alignment == TaskbarAlignment.Left
                     ? Math.Max(0, viewport.ActualWidth - title.DesiredSize.Width)
                     : 0;
-                if (contentWidth > viewport.ActualWidth)
-                {
-                    expected = 0;
-                }
                 var duringTransition = ((TranslateTransform)panel.RenderTransform).X;
                 WaitForTransition();
                 var afterTransition = ((TranslateTransform)panel.RenderTransform).X;
@@ -82,7 +73,7 @@ public sealed class TaskbarWidgetWindowTests
     [DataTestMethod]
     [DataRow("A long lyric that must overflow the viewport", "Short translation")]
     [DataRow("Short", "A long translation that must overflow the viewport")]
-    public void SetPlaybackState_RightAlignedOverflow_ShorterLineStartsAtRightEdge(string lyric, string translation)
+    public void SetPlaybackState_Translation_OnlyOverflowingLineScrolls(string lyric, string translation)
     {
         RunOnSta(() =>
         {
@@ -90,40 +81,6 @@ public sealed class TaskbarWidgetWindowTests
             try
             {
                 SetTaskbarAlignment(window, TaskbarAlignment.Left);
-                window.SetRightAlignedLyrics(true);
-                window.SetPlaybackState(CreateState(lyric, 0) with
-                {
-                    SecondaryLyric = translation,
-                    SecondaryLyricIsTranslation = true
-                });
-                Layout(window);
-                DrainDispatcher();
-
-                var viewportWidth = Find<Grid>(window, "TextViewport").ActualWidth;
-                AssertRestsOnRightEdge(window, "TitleText", "MarqueeTitleText", lyric, 14, viewportWidth);
-                AssertRestsOnRightEdge(window, "ScrollingArtistText", "MarqueeArtistText", translation, 12, viewportWidth);
-                Assert.AreEqual(0, ((TranslateTransform)Find<StackPanel>(window, "PrimaryMarqueePanel").RenderTransform).X, 0.01);
-            }
-            finally
-            {
-                window.Close();
-            }
-        });
-    }
-
-    [DataTestMethod]
-    [DataRow("A long lyric that must overflow the viewport", "Short translation")]
-    [DataRow("Short", "A long translation that must overflow the viewport")]
-    public void SetIndependentLyricScrolling_RightAligned_OnlyOverflowingLineScrolls(string lyric, string translation)
-    {
-        RunOnSta(() =>
-        {
-            var window = new TaskbarWidgetWindow();
-            try
-            {
-                SetTaskbarAlignment(window, TaskbarAlignment.Left);
-                window.SetRightAlignedLyrics(true);
-                window.SetIndependentLyricScrolling(true);
                 window.SetPlaybackState(CreateState(lyric, 0) with
                 {
                     SecondaryLyric = translation,
@@ -142,8 +99,6 @@ public sealed class TaskbarWidgetWindowTests
 
                 Assert.AreEqual(lyricOverflows, primary.HasAnimatedProperties);
                 Assert.AreEqual(translationOverflows, secondary.HasAnimatedProperties);
-                Assert.AreEqual(0, title.Padding.Left, 0.01, "A scrolling line needs no right-aligned inset.");
-                Assert.AreEqual(0, Find<TextBlock>(window, "ScrollingArtistText").Padding.Left, 0.01);
                 if (!lyricOverflows)
                 {
                     Assert.AreEqual(viewportWidth - title.DesiredSize.Width, primary.X, 0.01,
@@ -162,17 +117,16 @@ public sealed class TaskbarWidgetWindowTests
     }
 
     [DataTestMethod]
-    [DataRow(false)]
-    [DataRow(true)]
-    public void PointerHover_RunningMarquee_KeepsScrollProgress(bool rightAlignEnabled)
+    [DataRow(TaskbarAlignment.Center)]
+    [DataRow(TaskbarAlignment.Left)]
+    public void PointerHover_RunningMarquee_KeepsScrollProgress(TaskbarAlignment alignment)
     {
         RunOnSta(() =>
         {
             var window = new TaskbarWidgetWindow();
             try
             {
-                SetTaskbarAlignment(window, TaskbarAlignment.Left);
-                window.SetRightAlignedLyrics(rightAlignEnabled);
+                SetTaskbarAlignment(window, alignment);
                 window.SetPlaybackState(CreateState("A long lyric that must overflow the viewport", 0));
                 Layout(window);
                 DrainDispatcher();
@@ -299,7 +253,6 @@ public sealed class TaskbarWidgetWindowTests
             {
                 UseVerticalTaskbar(window);
                 SetTaskbarAlignment(window, TaskbarAlignment.Center);
-                UpdateLayoutMode(window);
                 window.SetPlaybackState(CreateState("A long lyric that must overflow the viewport", 0));
                 Layout(window);
                 DrainDispatcher();
@@ -372,7 +325,6 @@ public sealed class TaskbarWidgetWindowTests
             var window = new TaskbarWidgetWindow();
             try
             {
-                window.SetRightAlignedLyrics(true);
                 window.SetPlaybackState(CreateState("Lyric", 0) with { CurrentLyric = null });
                 foreach (var (thickness, height, column) in new[] { (48, 40, 40), (32, 28, 28), (48, 40, 40) })
                 {
@@ -452,17 +404,6 @@ public sealed class TaskbarWidgetWindowTests
         typeof(TaskbarWidgetWindow).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!
             .SetValue(window, value);
 
-    private static void AssertRestsOnRightEdge(
-        TaskbarWidgetWindow window, string lineName, string copyName, string text, double fontSize, double viewportWidth)
-    {
-        var line = Find<TextBlock>(window, lineName);
-        var copy = Find<TextBlock>(window, copyName);
-        var textWidth = MeasureText(text, fontSize);
-        var expectedInset = Math.Max(0, viewportWidth - textWidth);
-        Assert.AreEqual(expectedInset, line.Padding.Left, 0.01, $"{lineName} must rest against the right edge.");
-        Assert.AreEqual(line.Padding.Left, copy.Padding.Left, 0.01, $"{copyName} must loop with the same inset.");
-    }
-
     private static double MeasureText(string text, double fontSize)
     {
         var block = new TextBlock { Text = text, FontSize = fontSize, TextWrapping = TextWrapping.NoWrap };
@@ -475,25 +416,26 @@ public sealed class TaskbarWidgetWindowTests
             .Invoke(window, [Find<Border>(window, "RootBorder"), null]);
 
     [DataTestMethod]
-    [DataRow(true)]
-    [DataRow(false)]
-    public void SetRightAlignedLyrics_ExistingLyric_AlignsBeforeDeferredMarquee(bool enabled)
+    [DataRow(TaskbarAlignment.Left)]
+    [DataRow(TaskbarAlignment.Center)]
+    public void UpdateLayoutMode_IconAlignmentChanges_AlignsBeforeDeferredMarquee(TaskbarAlignment alignment)
     {
         RunOnSta(() =>
         {
             var window = new TaskbarWidgetWindow();
             try
             {
-                SetTaskbarAlignment(window, TaskbarAlignment.Left);
                 window.SetPlaybackState(CreateState("Short", 0));
                 Layout(window);
-                window.SetRightAlignedLyrics(!enabled);
+                SetTaskbarAlignment(window,
+                    alignment == TaskbarAlignment.Left ? TaskbarAlignment.Center : TaskbarAlignment.Left);
+                Layout(window);
                 Invoke(window, "StartMarquee");
 
-                window.SetRightAlignedLyrics(enabled);
+                SetTaskbarAlignment(window, alignment);
                 var beforeLayout = ((TranslateTransform)Find<StackPanel>(window, "PrimaryMarqueePanel").RenderTransform).X;
                 Layout(window);
-                var expected = enabled
+                var expected = alignment == TaskbarAlignment.Left
                     ? Find<Grid>(window, "TextViewport").ActualWidth - Find<TextBlock>(window, "TitleText").ActualWidth
                     : 0;
                 Assert.AreEqual(expected, beforeLayout, 0.01);
@@ -519,8 +461,11 @@ public sealed class TaskbarWidgetWindowTests
         root.UpdateLayout();
     }
 
-    private static void SetTaskbarAlignment(TaskbarWidgetWindow window, TaskbarAlignment alignment) =>
+    private static void SetTaskbarAlignment(TaskbarWidgetWindow window, TaskbarAlignment alignment)
+    {
         SetHost(window, new PixelRect(0, 0, 1920, 48), alignment);
+        UpdateLayoutMode(window);
+    }
 
     private static void SetHost(
         TaskbarWidgetWindow window, PixelRect taskbar, TaskbarAlignment alignment, uint dpi = 96)

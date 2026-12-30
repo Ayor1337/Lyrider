@@ -32,28 +32,15 @@ public sealed class AppSettings
     public bool ShowLyricsInTaskbar { get; set; } = true;
 
     /// <summary>
-    /// Device name (\\.\DISPLAYn) of the monitor whose taskbar hosts the widget; null uses the
-    /// primary taskbar, which is also the fallback while that monitor has no taskbar.
+    /// Monitors whose taskbars show the widget: device names (\\.\DISPLAYn), or
+    /// <see cref="TaskbarHostSelection.PrimaryMonitor"/>. The primary taskbar is also the fallback
+    /// while none of them has a taskbar.
     /// </summary>
+    public IReadOnlyList<string> SelectedTaskbarMonitors { get; set; } = [TaskbarHostSelection.PrimaryMonitor];
+
+    /// <summary>The single monitor chosen in earlier versions; only read to migrate it on load.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? TaskbarMonitor { get; set; }
-
-    /// <summary>
-    /// Experimental: mirror the taskbar widget when the Windows taskbar aligns its icons to the
-    /// left, so the lyrics sit right-aligned to the left of the artwork, which moves right.
-    /// </summary>
-    public bool RightAlignTaskbarLyrics { get; set; }
-
-    /// <summary>
-    /// Experimental: let the taskbar lyric and its translation scroll on their own widths instead
-    /// of in step, so a line that fits stays still.
-    /// </summary>
-    public bool ScrollTaskbarLyricsIndependently { get; set; }
-
-    /// <summary>
-    /// Experimental: move the taskbar widget to another monitor's taskbar while an exclusive or
-    /// borderless fullscreen program covers the primary monitor, and back once it is free.
-    /// </summary>
-    public bool MoveTaskbarWidgetOffFullscreen { get; set; }
 
     /// <summary>
     /// Experimental: quit Lyrider once a Cider process seen while it runs has exited.

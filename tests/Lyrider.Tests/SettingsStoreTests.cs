@@ -48,6 +48,24 @@ public sealed class SettingsStoreTests
         Assert.AreEqual(1, settings.BackgroundStrength);
     }
 
+    [DataTestMethod]
+    [DataRow("{}", "Primary")]
+    [DataRow("""{"taskbarMonitor":null,"moveTaskbarWidgetOffFullscreen":true}""", "Primary")]
+    [DataRow("""{"selectedTaskbarMonitors":null}""", "Primary")]
+    [DataRow("""{"selectedTaskbarMonitors":[]}""", "Primary")]
+    [DataRow("""{"taskbarMonitor":"DISPLAY2"}""", "DISPLAY2")]
+    public void Load_SingleMonitorSettings_MigratesToTheSelection(string json, string expected)
+    {
+        File.WriteAllText(SettingsPath, json);
+        var store = new SettingsStore(SettingsPath);
+        var settings = store.Load();
+
+        CollectionAssert.AreEqual(new[] { expected }, settings.SelectedTaskbarMonitors.ToArray());
+        Assert.IsTrue(store.TrySave(settings));
+        Assert.IsFalse(File.ReadAllText(SettingsPath).Contains("\"taskbarMonitor\""));
+        CollectionAssert.AreEqual(new[] { expected }, store.Load().SelectedTaskbarMonitors.ToArray());
+    }
+
     [TestMethod]
     public void Load_InvalidDesktopValues_NormalizesWithoutDiscardingOtherSettings()
     {

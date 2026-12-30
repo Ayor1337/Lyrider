@@ -289,9 +289,8 @@ public sealed partial class MainWindow : Window
 
         foreach (var row in new[] { ThemeSettingsRow, LanguageSettingsRow, BackgroundSettingsRow,
             LyricFontSettingsRow, LyricsSourceSettingsRow, LyricsTranslationSettingsRow, MusixmatchSettingsRow,
-            ChineseLyricsSettingsRow, TaskbarWidgetSettingsRow, TaskbarLyricsSettingsRow, TaskbarMonitorSettingsRow,
-            SilentStartupSettingsRow, MinimizeToTraySettingsRow, TaskbarLyricsAlignmentSettingsRow,
-            TaskbarLyricsScrollingSettingsRow, TaskbarFullscreenHandoffSettingsRow, ExitWithCiderSettingsRow,
+            ChineseLyricsSettingsRow, TaskbarWidgetSettingsRow, TaskbarLyricsSettingsRow,
+            SilentStartupSettingsRow, MinimizeToTraySettingsRow, ExitWithCiderSettingsRow,
             LeadingLyricCreditsSettingsRow,
             LyricsCacheLocationSettingsRow,
             LyricsCacheClearSettingsRow,
@@ -350,8 +349,7 @@ public sealed partial class MainWindow : Window
         foreach (var toggle in new[] { LyricsTranslationToggle, ChineseLyricsToggle, TaskbarWidgetToggle,
             TaskbarLyricsToggle, SilentStartupToggle, MinimizeToTrayToggle, DesktopLyricsEnabledToggle,
             DesktopLyricsLockedToggle, DesktopLyricsPauseToggle, DesktopLyricsTranslationToggle,
-            DesktopLyricsKaraokeToggle, TaskbarLyricsAlignmentToggle, TaskbarLyricsScrollingToggle,
-            TaskbarFullscreenHandoffToggle, ExitWithCiderToggle, LeadingLyricCreditsToggle })
+            DesktopLyricsKaraokeToggle, ExitWithCiderToggle, LeadingLyricCreditsToggle })
         {
             toggle.OnContent = on;
             toggle.OffContent = off;
@@ -2689,10 +2687,7 @@ public sealed partial class MainWindow : Window
         _settings.ShowLyricsTranslation = LyricsTranslationToggle.IsOn;
         _settings.TaskbarWidgetEnabled = TaskbarWidgetToggle.IsOn;
         _settings.ShowLyricsInTaskbar = TaskbarLyricsToggle.IsOn;
-        _settings.TaskbarMonitor = NormalizeToken(SelectedTag(TaskbarMonitorComboBox, string.Empty));
-        _settings.RightAlignTaskbarLyrics = TaskbarLyricsAlignmentToggle.IsOn;
-        _settings.ScrollTaskbarLyricsIndependently = TaskbarLyricsScrollingToggle.IsOn;
-        _settings.MoveTaskbarWidgetOffFullscreen = TaskbarFullscreenHandoffToggle.IsOn;
+        _settings.SelectedTaskbarMonitors = ReadTaskbarMonitorOptions();
         _settings.ExitWithCider = ExitWithCiderToggle.IsOn;
         _settings.SkipLeadingLyricCredits = LeadingLyricCreditsToggle.IsOn;
         _settings.StartSilently = SilentStartupToggle.IsOn;
@@ -2816,9 +2811,6 @@ public sealed partial class MainWindow : Window
         TaskbarWidgetToggle.IsOn = _settings.TaskbarWidgetEnabled;
         TaskbarLyricsToggle.IsOn = _settings.ShowLyricsInTaskbar;
         LoadTaskbarMonitorOptions();
-        TaskbarLyricsAlignmentToggle.IsOn = _settings.RightAlignTaskbarLyrics;
-        TaskbarLyricsScrollingToggle.IsOn = _settings.ScrollTaskbarLyricsIndependently;
-        TaskbarFullscreenHandoffToggle.IsOn = _settings.MoveTaskbarWidgetOffFullscreen;
         ExitWithCiderToggle.IsOn = _settings.ExitWithCider;
         LeadingLyricCreditsToggle.IsOn = _settings.SkipLeadingLyricCredits;
         SilentStartupToggle.IsOn = _settings.StartSilently;
@@ -2957,10 +2949,7 @@ public sealed partial class MainWindow : Window
         _trayIconHost.SetLightTheme(RootGrid.ActualTheme == ElementTheme.Light);
         ApplyBackdrop();
         UpdateResponsiveLayout();
-        _taskbarWidgetHost.SetRightAlignedLyrics(_settings.RightAlignTaskbarLyrics);
-        _taskbarWidgetHost.SetIndependentLyricScrolling(_settings.ScrollTaskbarLyricsIndependently);
-        _taskbarWidgetHost.SetFullscreenHandoff(_settings.MoveTaskbarWidgetOffFullscreen);
-        _taskbarWidgetHost.SetPreferredMonitor(_settings.TaskbarMonitor);
+        _taskbarWidgetHost.SetMonitors(_settings.SelectedTaskbarMonitors);
         ApplyExitWithCider();
         if (_settings.TaskbarWidgetEnabled && _taskbarWidgetHost.IsSupported)
         {
@@ -3101,33 +3090,75 @@ public sealed partial class MainWindow : Window
     /// <summary>每次打开设置时重新列出带任务栏的显示器，接入或拔出屏幕后无需重启。</summary>
     private void LoadTaskbarMonitorOptions()
     {
-        var items = TaskbarMonitorComboBox.Items;
-        items.Clear();
-        items.Add(new ComboBoxItem { Tag = string.Empty, Content = AppText.Get("主屏幕", "Primary display") });
-        foreach (var monitor in TaskbarMonitors.GetAvailable().Where(monitor => !monitor.IsPrimary))
+        TaskbarMonitorsPanel.Children.Clear();
+        var available = TaskbarMonitors.GetAvailable();
+        var selected = _settings.SelectedTaskbarMonitors;
+        var primary = available.FirstOrDefault(monitor => monitor.IsPrimary);
+        AddTaskbarMonitorOption(
+            TaskbarHostSelection.PrimaryMonitor,
+            primary is null
+                ? AppText.Get("主屏幕", "Primary display")
+                : AppText.Format("主屏幕（{0} × {1}）", "Primary display ({0} × {1})", primary.Width, primary.Height),
+            TaskbarHostSelection.Contains(selected, TaskbarHostSelection.PrimaryMonitor) ||
+                TaskbarHostSelection.Contains(selected, primary?.DeviceName));
+        foreach (var monitor in available.Where(monitor => !monitor.IsPrimary))
         {
-            items.Add(new ComboBoxItem
-            {
-                Tag = monitor.DeviceName,
-                Content = AppText.Format("显示器 {0}（{1} × {2}）", "Display {0} ({1} × {2})",
-                    monitor.DisplayNumber?.ToString() ?? monitor.DeviceName, monitor.Width, monitor.Height)
-            });
+            AddTaskbarMonitorOption(
+                monitor.DeviceName,
+                AppText.Format("显示器 {0}（{1} × {2}）", "Display {0} ({1} × {2})",
+                    monitor.DisplayNumber?.ToString() ?? monitor.DeviceName, monitor.Width, monitor.Height),
+                TaskbarHostSelection.Contains(selected, monitor.DeviceName));
         }
 
-        // 已保存但当前不可用的屏幕保留为可选项，避免打开设置再保存就丢掉这个选择。
-        var selected = _settings.TaskbarMonitor ?? string.Empty;
-        if (selected.Length > 0 && !items.OfType<ComboBoxItem>()
-            .Any(item => string.Equals(item.Tag as string, selected, StringComparison.OrdinalIgnoreCase)))
+        // 已勾选但当前不可用的屏幕也列出来，避免打开设置再保存就丢掉这个选择。
+        foreach (var deviceName in selected.Where(name =>
+            !string.Equals(name, TaskbarHostSelection.PrimaryMonitor, StringComparison.OrdinalIgnoreCase) &&
+            !available.Any(monitor => string.Equals(monitor.DeviceName, name, StringComparison.OrdinalIgnoreCase))))
         {
-            var number = new TaskbarMonitor(selected, false, 0, 0).DisplayNumber?.ToString() ?? selected;
-            items.Add(new ComboBoxItem
-            {
-                Tag = selected,
-                Content = AppText.Format("显示器 {0}（当前不可用）", "Display {0} (unavailable)", number)
-            });
+            var number = new TaskbarMonitor(deviceName, false, 0, 0).DisplayNumber?.ToString() ?? deviceName;
+            AddTaskbarMonitorOption(
+                deviceName,
+                AppText.Format("显示器 {0}（当前不可用）", "Display {0} (unavailable)", number),
+                isSelected: true);
         }
-        SelectByTag(TaskbarMonitorComboBox, selected);
     }
+
+    private void AddTaskbarMonitorOption(string tag, string label, bool isSelected)
+    {
+        var option = new CheckBox
+        {
+            Tag = tag,
+            Content = label,
+            IsChecked = isSelected,
+            HorizontalAlignment = HorizontalAlignment.Stretch
+        };
+        option.Click += TaskbarMonitorOption_Click;
+        TaskbarMonitorsPanel.Children.Add(new Microsoft.UI.Xaml.Shapes.Rectangle
+        {
+            Style = (Style)RootGrid.Resources["SettingsDividerStyle"]
+        });
+        TaskbarMonitorsPanel.Children.Add(new Grid
+        {
+            Style = (Style)RootGrid.Resources["SettingsGroupRowStyle"],
+            Children = { option }
+        });
+    }
+
+    /// <summary>至少保留一个屏幕；完全不显示由「任务栏播放状态」开关控制。</summary>
+    private void TaskbarMonitorOption_Click(object sender, RoutedEventArgs e)
+    {
+        if (ReadTaskbarMonitorOptions().Length == 0)
+        {
+            ((CheckBox)sender).IsChecked = true;
+        }
+    }
+
+    private string[] ReadTaskbarMonitorOptions() =>
+        TaskbarMonitorsPanel.Children.OfType<Grid>()
+            .Select(row => (CheckBox)row.Children[0])
+            .Where(option => option.IsChecked == true)
+            .Select(option => (string)option.Tag)
+            .ToArray();
 
     private static void SelectByTag(ComboBox comboBox, string tag)
     {

@@ -16,9 +16,7 @@ public sealed class TaskbarWidgetTests
 
         Assert.IsFalse(settings.TaskbarWidgetEnabled);
         Assert.IsTrue(settings.ShowLyricsInTaskbar);
-        Assert.IsFalse(settings.RightAlignTaskbarLyrics);
-        Assert.IsFalse(settings.ScrollTaskbarLyricsIndependently);
-        Assert.IsFalse(settings.MoveTaskbarWidgetOffFullscreen);
+        CollectionAssert.AreEqual(new[] { "Primary" }, settings.SelectedTaskbarMonitors.ToArray());
         Assert.IsFalse(settings.ExitWithCider);
         Assert.IsFalse(settings.SkipLeadingLyricCredits);
         Assert.IsFalse(settings.MinimizeToTrayOnClose);
@@ -28,9 +26,7 @@ public sealed class TaskbarWidgetTests
         Assert.IsFalse(settings.HasCompletedOnboarding);
         settings.TaskbarWidgetEnabled = true;
         settings.ShowLyricsInTaskbar = false;
-        settings.RightAlignTaskbarLyrics = true;
-        settings.ScrollTaskbarLyricsIndependently = true;
-        settings.MoveTaskbarWidgetOffFullscreen = true;
+        settings.SelectedTaskbarMonitors = ["Primary", @"\\.\DISPLAY2"];
         settings.ExitWithCider = true;
         settings.SkipLeadingLyricCredits = true;
         settings.MinimizeToTrayOnClose = true;
@@ -44,9 +40,8 @@ public sealed class TaskbarWidgetTests
         Assert.IsNotNull(restored);
         Assert.IsTrue(restored.TaskbarWidgetEnabled);
         Assert.IsFalse(restored.ShowLyricsInTaskbar);
-        Assert.IsTrue(restored.RightAlignTaskbarLyrics);
-        Assert.IsTrue(restored.ScrollTaskbarLyricsIndependently);
-        Assert.IsTrue(restored.MoveTaskbarWidgetOffFullscreen);
+        CollectionAssert.AreEqual(
+            new[] { "Primary", @"\\.\DISPLAY2" }, restored.SelectedTaskbarMonitors.ToArray());
         Assert.IsTrue(restored.ExitWithCider);
         Assert.IsTrue(restored.SkipLeadingLyricCredits);
         Assert.IsTrue(restored.MinimizeToTrayOnClose);
@@ -58,22 +53,11 @@ public sealed class TaskbarWidgetTests
         var upgraded = JsonSerializer.Deserialize<AppSettings>("{}");
         Assert.IsNotNull(upgraded);
         Assert.IsTrue(upgraded.ShowLyricsInTaskbar);
-        Assert.IsFalse(upgraded.RightAlignTaskbarLyrics);
-        Assert.IsFalse(upgraded.ScrollTaskbarLyricsIndependently);
-        Assert.IsFalse(upgraded.MoveTaskbarWidgetOffFullscreen);
         Assert.IsFalse(upgraded.ExitWithCider);
         Assert.IsFalse(upgraded.SkipLeadingLyricCredits);
         Assert.AreEqual("Auto", upgraded.LyricsSource);
         Assert.IsFalse(upgraded.ShowLyricsTranslation);
         Assert.IsFalse(upgraded.HasCompletedOnboarding);
-    }
-
-    [TestMethod]
-    public void UseRightAlignedLayout_OnlyMirrorsAnEnabledIconLeftTaskbar()
-    {
-        Assert.IsTrue(TaskbarPresentation.UseRightAlignedLayout(true, TaskbarAlignment.Left));
-        Assert.IsFalse(TaskbarPresentation.UseRightAlignedLayout(false, TaskbarAlignment.Left));
-        Assert.IsFalse(TaskbarPresentation.UseRightAlignedLayout(true, TaskbarAlignment.Center));
     }
 
     [TestMethod]
@@ -303,7 +287,7 @@ public sealed class TaskbarWidgetTests
         var current = previous with { SecondaryLyric = "你好", SecondaryLyricIsTranslation = true };
 
         Assert.AreEqual(0, TaskbarPresentation.GetTextTransitionDirection(previous, current, singleLine: true));
-        Assert.IsFalse(TaskbarPresentation.ShouldSynchronizeMarquee(current, singleLine: true));
+        Assert.IsFalse(TaskbarPresentation.ShouldScrollSecondary(current, singleLine: true));
     }
 
     [TestMethod]
@@ -372,15 +356,6 @@ public sealed class TaskbarWidgetTests
     }
 
     [TestMethod]
-    public void CalculateMarqueeContentWidth_UsesTheWiderTextLine()
-    {
-        Assert.AreEqual(220, TaskbarPresentation.CalculateMarqueeContentWidth(220, 160, true));
-        Assert.AreEqual(220, TaskbarPresentation.CalculateMarqueeContentWidth(160, 220, true));
-        Assert.AreEqual(160, TaskbarPresentation.CalculateMarqueeContentWidth(160, 220, false));
-        Assert.AreEqual(0, TaskbarPresentation.CalculateMarqueeContentWidth(-1, -2, true));
-    }
-
-    [TestMethod]
     public void CalculateMarqueeCycleDistance_IncludesGapAndClampsInvalidValues()
     {
         Assert.AreEqual(224, TaskbarPresentation.CalculateMarqueeCycleDistance(200, 24));
@@ -389,21 +364,21 @@ public sealed class TaskbarWidgetTests
     }
 
     [TestMethod]
-    public void ShouldSynchronizeMarquee_OnlyReturnsTrueForTranslationSecondaryText()
+    public void ShouldScrollSecondary_OnlyReturnsTrueForTranslationSecondaryText()
     {
         var nextLyric = CreateLyricState("Current", "Next", 4);
         var translation = nextLyric with { SecondaryLyricIsTranslation = true };
 
-        Assert.IsFalse(TaskbarPresentation.ShouldSynchronizeMarquee(nextLyric));
-        Assert.IsTrue(TaskbarPresentation.ShouldSynchronizeMarquee(translation));
-        Assert.IsFalse(TaskbarPresentation.ShouldSynchronizeMarquee(
+        Assert.IsFalse(TaskbarPresentation.ShouldScrollSecondary(nextLyric));
+        Assert.IsTrue(TaskbarPresentation.ShouldScrollSecondary(translation));
+        Assert.IsFalse(TaskbarPresentation.ShouldScrollSecondary(
             translation with { SecondaryLyric = " " }));
-        Assert.IsFalse(TaskbarPresentation.ShouldSynchronizeMarquee(
+        Assert.IsFalse(TaskbarPresentation.ShouldScrollSecondary(
             translation with { CurrentLyric = null }));
     }
 
     [TestMethod]
-    public void TaskbarLayout_ProvidesSeparatePrimaryAndSynchronizedTranslationMarquees()
+    public void TaskbarLayout_ProvidesSeparatePrimaryAndTranslationMarquees()
     {
         var document = XDocument.Load(Path.Combine(
             AppContext.BaseDirectory,
@@ -412,7 +387,7 @@ public sealed class TaskbarWidgetTests
         var viewport = FindNamedElement(document, "TextViewport");
         var primaryMarquee = FindNamedElement(document, "PrimaryMarqueePanel");
         var secondaryMarquee = FindNamedElement(document, "SecondaryMarqueePanel");
-        var synchronizedSecondary = FindNamedElement(document, "SynchronizedSecondaryMarquee");
+        var secondaryHost = FindNamedElement(document, "SecondaryMarqueeHost");
         var secondaryText = FindNamedElement(document, "ArtistText");
         var scrollingSecondaryText = FindNamedElement(document, "ScrollingArtistText");
         var repeatedSecondaryText = FindNamedElement(document, "MarqueeArtistText");
@@ -423,8 +398,8 @@ public sealed class TaskbarWidgetTests
         Assert.AreEqual("Horizontal", primaryMarquee.Attribute("Orientation")?.Value);
         Assert.IsNotNull(secondaryMarquee);
         Assert.AreEqual("Horizontal", secondaryMarquee.Attribute("Orientation")?.Value);
-        Assert.IsNotNull(synchronizedSecondary);
-        Assert.AreEqual("Collapsed", synchronizedSecondary.Attribute("Visibility")?.Value);
+        Assert.IsNotNull(secondaryHost);
+        Assert.AreEqual("Collapsed", secondaryHost.Attribute("Visibility")?.Value);
         Assert.IsNotNull(secondaryText);
         Assert.IsNotNull(scrollingSecondaryText);
         Assert.IsNotNull(repeatedSecondaryText);

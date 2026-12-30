@@ -32,6 +32,7 @@ public partial class TaskbarWidgetWindow : Window
     private const int WmImeSetContext = 0x0281;
     private const int WmImeNotify = 0x0282;
 
+    private readonly nint _taskbarHandle;
     private TaskbarPlaybackState _state = TaskbarPlaybackState.Unavailable;
     private Task<AutomationBounds>? _automationQuery;
     private readonly TaskbarPlacementAnimation _placementAnimation = new();
@@ -49,11 +50,7 @@ public partial class TaskbarWidgetWindow : Window
     private bool _isAttached;
     private bool _isPointerOver;
     private bool _isRefreshingHost;
-    private bool _rightAlignedLyricsEnabled;
     private bool _isRightAligned;
-    private bool _scrollLinesIndependently;
-    private bool _fullscreenHandoff;
-    private string? _preferredMonitor;
     private string _primaryText = string.Empty;
     private string _secondaryText = string.Empty;
     private int _lyricTransitionGeneration;
@@ -84,8 +81,10 @@ public partial class TaskbarWidgetWindow : Window
     private readonly record struct AnimationLayout(
         HostContext Host, PixelRect? Widgets, int WidgetWidth, int WidgetHeight, int CollapsedHeight);
 
-    public TaskbarWidgetWindow(ArtworkCache? artworkCache = null)
+    /// <param name="taskbarHandle">The taskbar this window parents into; zero keeps it detached.</param>
+    public TaskbarWidgetWindow(ArtworkCache? artworkCache = null, nint taskbarHandle = 0)
     {
+        _taskbarHandle = taskbarHandle;
         InitializeComponent();
         _artworkPresenter = new TaskbarArtworkPresenter(
             ArtworkBorder, ArtworkPlaceholder, ArtworkOutgoingLayer, artworkCache);
@@ -112,49 +111,6 @@ public partial class TaskbarWidgetWindow : Window
 
     public nint Handle => new WindowInteropHelper(this).Handle;
 
-    /// <summary>
-    /// Mirrors the widget into its right-aligned style. It only takes effect while the Windows
-    /// taskbar keeps its icons on the left, where this widget anchors to the notification area.
-    /// </summary>
-    public void SetRightAlignedLyrics(bool value)
-    {
-        if (_rightAlignedLyricsEnabled == value)
-        {
-            return;
-        }
-
-        _rightAlignedLyricsEnabled = value;
-        UpdateLayoutMode(_hostContext);
-    }
-
-    /// <summary>
-    /// Lets the lyric and its translation scroll on their own widths instead of sharing the longer
-    /// one, so a line that fits stays still while the other one scrolls.
-    /// </summary>
-    public void SetIndependentLyricScrolling(bool value)
-    {
-        if (_scrollLinesIndependently == value)
-        {
-            return;
-        }
-
-        _scrollLinesIndependently = value;
-        PrepareMarquee();
-        Dispatcher.BeginInvoke(new Action(StartMarquee));
-    }
-
-    /// <summary>
-    /// Moves the widget to another monitor's taskbar while a fullscreen program covers the
-    /// primary one, and back once the primary monitor is free. Applies on the next host refresh.
-    /// </summary>
-    public void SetFullscreenHandoff(bool value) => _fullscreenHandoff = value;
-
-    /// <summary>
-    /// Picks the monitor whose taskbar hosts the widget by device name; null or a monitor without a
-    /// taskbar falls back to the primary one. Applies on the next host refresh.
-    /// </summary>
-    public void SetPreferredMonitor(string? deviceName) => _preferredMonitor = deviceName;
-
     public void SetPlaybackState(TaskbarPlaybackState state)
     {
         if (_isExiting)
@@ -175,8 +131,8 @@ public partial class TaskbarWidgetWindow : Window
             !string.Equals(_primaryText, displayText.Primary, StringComparison.Ordinal) ||
             !string.Equals(_secondaryText, displayText.Secondary, StringComparison.Ordinal);
         var marqueeModeChanged =
-            TaskbarPresentation.ShouldSynchronizeMarquee(previousState, _metrics.IsSingleLine) !=
-            TaskbarPresentation.ShouldSynchronizeMarquee(state, _metrics.IsSingleLine);
+            TaskbarPresentation.ShouldScrollSecondary(previousState, _metrics.IsSingleLine) !=
+            TaskbarPresentation.ShouldScrollSecondary(state, _metrics.IsSingleLine);
         var textTransitionDirection = TaskbarPresentation.GetTextTransitionDirection(
             previousState, state, _metrics.IsSingleLine);
         var previousDisplayText = TaskbarPresentation.GetDisplayText(previousState, _metrics.IsSingleLine);
@@ -448,16 +404,16 @@ public partial class TaskbarWidgetWindow : Window
     }
 
     /// <summary>
-    /// Switches between the default artwork-left layout, the mirrored right-aligned one and the
-    /// cover-only one for vertical taskbars, each sized to the taskbar's thickness. The scroll
-    /// direction stays unchanged; <see cref="PrepareMarquee"/> positions the marquee text.
+    /// Switches between the default artwork-left layout, the mirrored one and the cover-only one for
+    /// vertical taskbars, each sized to the taskbar's thickness. The mirrored layout is for a
+    /// taskbar with its icons on the left, where the widget anchors to the notification area and
+    /// its content should hug the right edge. The scroll direction stays unchanged;
+    /// <see cref="PrepareMarquee"/> positions the marquee text.
     /// </summary>
     private void UpdateLayoutMode(HostContext? host)
     {
         var vertical = host?.IsVertical ?? false;
-        var rightAligned = !vertical && TaskbarPresentation.UseRightAlignedLayout(
-            _rightAlignedLyricsEnabled,
-            host?.Alignment ?? TaskbarAlignment.Center);
+        var rightAligned = !vertical && host?.Alignment == TaskbarAlignment.Left;
         var metrics = host?.Metrics ?? TaskbarWidgetMetrics.Standard;
         if (vertical == _isVertical && rightAligned == _isRightAligned && metrics == _metrics)
         {
@@ -692,8 +648,7 @@ public partial class TaskbarWidgetWindow : Window
 
     private HostContext? GetHostContext()
     {
-        var handle = TaskbarHostFinder.Find(_preferredMonitor, _fullscreenHandoff, _hostContext?.Handle ?? nint.Zero);
-        if (handle == nint.Zero || !NativeMethods.GetWindowRect(handle, out var nativeRect))
+        if (!NativeMethods.GetWindowRect(_taskbarHandle, out var nativeRect))
         {
             return null;
         }
@@ -701,7 +656,11 @@ public partial class TaskbarWidgetWindow : Window
         var rect = nativeRect.ToPixelRect();
         return rect.IsEmpty
             ? null
-            : new HostContext(handle, rect, Math.Max(96u, NativeMethods.GetDpiForWindow(handle)), GetTaskbarAlignment());
+            : new HostContext(
+                _taskbarHandle,
+                rect,
+                Math.Max(96u, NativeMethods.GetDpiForWindow(_taskbarHandle)),
+                GetTaskbarAlignment());
     }
 
     private static TaskbarAlignment GetTaskbarAlignment()
@@ -969,16 +928,14 @@ public partial class TaskbarWidgetWindow : Window
     private void StartMarquee()
     {
         var (primaryCycle, secondaryCycle) = PrepareMarquee();
-        StartLineMarquee(PrimaryMarqueePanel, PrimaryMarqueeViewport, primaryCycle, TitleText.Padding.Left > 0);
-        StartLineMarquee(
-            SecondaryMarqueePanel, SecondaryMarqueeViewport, secondaryCycle, ScrollingArtistText.Padding.Left > 0);
+        StartLineMarquee(PrimaryMarqueePanel, PrimaryMarqueeViewport, primaryCycle);
+        StartLineMarquee(SecondaryMarqueePanel, SecondaryMarqueeViewport, secondaryCycle);
     }
 
     private static void StartLineMarquee(
         FrameworkElement panel,
         FrameworkElement viewport,
-        double cycleDistance,
-        bool restsOnTrailingEdge)
+        double cycleDistance)
     {
         if (cycleDistance <= 0)
         {
@@ -990,18 +947,14 @@ public partial class TaskbarWidgetWindow : Window
         ((TranslateTransform)panel.RenderTransform).BeginAnimation(
             TranslateTransform.XProperty,
             CreateMarqueeAnimation(cycleDistance, cycleDuration));
-        ApplyMarqueeEdgeFade(viewport, cycleDuration, restsOnTrailingEdge);
+        ApplyMarqueeEdgeFade(viewport, cycleDuration);
     }
 
     /// <summary>
     /// Softens the edges of scrolling text instead of cutting it off. The leading edge only
     /// fades while the text is moving, so the first glyphs stay crisp during the start delay.
-    /// A line that rests against the right edge keeps that edge crisp the same way.
     /// </summary>
-    private static void ApplyMarqueeEdgeFade(
-        FrameworkElement viewport,
-        TimeSpan cycleDuration,
-        bool restsOnTrailingEdge)
+    private static void ApplyMarqueeEdgeFade(FrameworkElement viewport, TimeSpan cycleDuration)
     {
         if (viewport.ActualWidth <= 0)
         {
@@ -1018,8 +971,7 @@ public partial class TaskbarWidgetWindow : Window
         mask.GradientStops.Add(leadingStop);
         mask.GradientStops.Add(new GradientStop(Colors.Black, edge));
         mask.GradientStops.Add(new GradientStop(Colors.Black, 1 - edge));
-        var trailingStop = new GradientStop(Colors.Transparent, 1);
-        mask.GradientStops.Add(trailingStop);
+        mask.GradientStops.Add(new GradientStop(Colors.Transparent, 1));
 
         // Same length as the marquee cycle, so both loops stay in step.
         var leadingFade = new ColorAnimationUsingKeyFrames { RepeatBehavior = RepeatBehavior.Forever };
@@ -1032,14 +984,10 @@ public partial class TaskbarWidgetWindow : Window
         leadingFade.KeyFrames.Add(new LinearColorKeyFrame(Colors.Black, KeyTime.FromTimeSpan(cycleDuration)));
         viewport.OpacityMask = mask;
         leadingStop.BeginAnimation(GradientStop.ColorProperty, leadingFade);
-        if (restsOnTrailingEdge)
-        {
-            trailingStop.BeginAnimation(GradientStop.ColorProperty, leadingFade);
-        }
     }
 
-    // Apply text widths and alignment before the incoming lyric becomes visible. Returns each
-    // line's cycle distance, or 0 for a line that stays still.
+    // Aligns the text before the incoming lyric becomes visible. The lyric and its translation
+    // scroll by their own widths; returns each line's cycle distance, or 0 for one that stays still.
     private (double Primary, double Secondary) PrepareMarquee()
     {
         StopMarquee();
@@ -1049,57 +997,34 @@ public partial class TaskbarWidgetWindow : Window
         }
         TitleText.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
         ScrollingArtistText.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
-        var scrollSecondary = TaskbarPresentation.ShouldSynchronizeMarquee(_state, _metrics.IsSingleLine);
         var titleWidth = TitleText.DesiredSize.Width;
         var secondaryWidth = ScrollingArtistText.DesiredSize.Width;
-        // Synchronized lines share the longer width so they stay in step; independent lines
-        // each scroll by their own width.
-        var sharedWidth = TaskbarPresentation.CalculateMarqueeContentWidth(titleWidth, secondaryWidth, scrollSecondary);
-        var primaryContentWidth = _scrollLinesIndependently ? titleWidth : sharedWidth;
-        var secondaryContentWidth = _scrollLinesIndependently ? secondaryWidth : sharedWidth;
         var viewportWidth = TextViewport.ActualWidth;
 
         var primaryCycle = 0.0;
-        if (TaskbarPresentation.CalculateMarqueeDistance(primaryContentWidth, viewportWidth) <= 0)
+        if (TaskbarPresentation.CalculateMarqueeDistance(titleWidth, viewportWidth) > 0)
         {
-            // In the right-aligned style, text narrower than the viewport hugs its right edge.
-            // A still secondary line is the right-aligned ArtistText, not the marquee panel.
-            ((TranslateTransform)PrimaryMarqueePanel.RenderTransform).X = _isRightAligned
-                ? TaskbarPresentation.CalculateRightAlignedOffset(titleWidth, viewportWidth)
-                : 0;
-        }
-        else
-        {
-            // Both copies share the same inset, so a line narrower than the viewport starts
-            // against its right edge in the right-aligned style and still loops seamlessly.
-            var titleInset = new Thickness(GetRightAlignedInset(titleWidth, viewportWidth), 0, 0, 0);
-            TitleText.Padding = titleInset;
-            MarqueeTitleText.Padding = titleInset;
-            TitleText.Width = primaryContentWidth;
-            MarqueeTitleText.Width = primaryContentWidth;
             MarqueeTitleText.Visibility = Visibility.Visible;
-            primaryCycle = TaskbarPresentation.CalculateMarqueeCycleDistance(primaryContentWidth, MarqueeGap);
+            primaryCycle = TaskbarPresentation.CalculateMarqueeCycleDistance(titleWidth, MarqueeGap);
+        }
+        else if (_isRightAligned)
+        {
+            // A still secondary line is the right-aligned ArtistText, not the marquee panel.
+            ((TranslateTransform)PrimaryMarqueePanel.RenderTransform).X =
+                TaskbarPresentation.CalculateRightAlignedOffset(titleWidth, viewportWidth);
         }
 
         var secondaryCycle = 0.0;
-        if (scrollSecondary &&
-            TaskbarPresentation.CalculateMarqueeDistance(secondaryContentWidth, viewportWidth) > 0)
+        if (TaskbarPresentation.ShouldScrollSecondary(_state, _metrics.IsSingleLine) &&
+            TaskbarPresentation.CalculateMarqueeDistance(secondaryWidth, viewportWidth) > 0)
         {
-            var secondaryInset = new Thickness(GetRightAlignedInset(secondaryWidth, viewportWidth), 0, 0, 0);
-            ScrollingArtistText.Padding = secondaryInset;
-            MarqueeArtistText.Padding = secondaryInset;
             ArtistText.Visibility = Visibility.Collapsed;
-            ScrollingArtistText.Width = secondaryContentWidth;
-            MarqueeArtistText.Width = secondaryContentWidth;
-            SynchronizedSecondaryMarquee.Visibility = Visibility.Visible;
-            secondaryCycle = TaskbarPresentation.CalculateMarqueeCycleDistance(secondaryContentWidth, MarqueeGap);
+            SecondaryMarqueeHost.Visibility = Visibility.Visible;
+            secondaryCycle = TaskbarPresentation.CalculateMarqueeCycleDistance(secondaryWidth, MarqueeGap);
         }
 
         return (primaryCycle, secondaryCycle);
     }
-
-    private double GetRightAlignedInset(double lineWidth, double viewportWidth) =>
-        _isRightAligned ? TaskbarPresentation.CalculateRightAlignedOffset(lineWidth, viewportWidth) : 0;
 
     private static DoubleAnimationUsingKeyFrames CreateMarqueeAnimation(
         double cycleDistance,
@@ -1129,15 +1054,7 @@ public partial class TaskbarWidgetWindow : Window
         SecondaryMarqueeViewport.OpacityMask = null;
         MarqueeTitleText.Visibility = Visibility.Collapsed;
         ArtistText.Visibility = Visibility.Visible;
-        SynchronizedSecondaryMarquee.Visibility = Visibility.Collapsed;
-        TitleText.Width = double.NaN;
-        MarqueeTitleText.Width = double.NaN;
-        ScrollingArtistText.Width = double.NaN;
-        MarqueeArtistText.Width = double.NaN;
-        TitleText.Padding = default;
-        MarqueeTitleText.Padding = default;
-        ScrollingArtistText.Padding = default;
-        MarqueeArtistText.Padding = default;
+        SecondaryMarqueeHost.Visibility = Visibility.Collapsed;
     }
 
     private void AnimateLyricTransition(TaskbarDisplayText outgoingText, int direction)

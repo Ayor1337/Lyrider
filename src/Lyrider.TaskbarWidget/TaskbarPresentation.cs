@@ -42,26 +42,12 @@ public static class TaskbarPresentation
     public static double CalculateMarqueeDistance(double contentWidth, double viewportWidth) =>
         Math.Max(0, contentWidth - viewportWidth);
 
-    /// <summary>
-    /// The mirrored layout only applies to an icon-left taskbar, where the widget anchors to the
-    /// notification area instead of the widgets button, so its content should hug the right edge.
-    /// </summary>
-    public static bool UseRightAlignedLayout(bool rightAlignEnabled, TaskbarAlignment alignment) =>
-        rightAlignEnabled && alignment == TaskbarAlignment.Left;
-
     /// <summary>Horizontal offset that puts text narrower than the viewport against its right edge.</summary>
     public static double CalculateRightAlignedOffset(double contentWidth, double viewportWidth) =>
         Math.Max(0, viewportWidth - contentWidth);
 
-    internal static double CalculateMarqueeContentWidth(
-        double primaryWidth,
-        double secondaryWidth,
-        bool synchronizeSecondary) =>
-        Math.Max(0, synchronizeSecondary
-            ? Math.Max(primaryWidth, secondaryWidth)
-            : primaryWidth);
-
-    internal static bool ShouldSynchronizeMarquee(TaskbarPlaybackState state, bool singleLine = false) =>
+    /// <summary>Only a translation scrolls along; the next lyric and the artist are trimmed instead.</summary>
+    internal static bool ShouldScrollSecondary(TaskbarPlaybackState state, bool singleLine = false) =>
         !singleLine &&
         state.SecondaryLyricIsTranslation &&
         !string.IsNullOrWhiteSpace(state.CurrentLyric) &&
