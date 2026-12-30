@@ -8,13 +8,24 @@ public static class TaskbarPresentation
     public static string GetPlayPauseGlyph(bool isPlaying) =>
         isPlaying ? "\uE769" : "\uE768";
 
-    public static TaskbarDisplayText GetDisplayText(TaskbarPlaybackState state)
+    /// <summary>
+    /// The visible text. A single line has no room for a translation or the next lyric, so it only
+    /// shows the current one, and puts artist and title together when there is none.
+    /// </summary>
+    public static TaskbarDisplayText GetDisplayText(TaskbarPlaybackState state, bool singleLine = false)
     {
         if (!string.IsNullOrWhiteSpace(state.CurrentLyric))
         {
             return new TaskbarDisplayText(
                 state.CurrentLyric.Trim(),
-                state.SecondaryLyric?.Trim() ?? string.Empty);
+                singleLine ? string.Empty : state.SecondaryLyric?.Trim() ?? string.Empty);
+        }
+
+        if (singleLine)
+        {
+            return new TaskbarDisplayText(
+                string.IsNullOrWhiteSpace(state.Artist) ? state.Title : $"{state.Artist} - {state.Title}",
+                string.Empty);
         }
 
         return new TaskbarDisplayText(state.Title, state.Artist);
@@ -50,7 +61,8 @@ public static class TaskbarPresentation
             ? Math.Max(primaryWidth, secondaryWidth)
             : primaryWidth);
 
-    internal static bool ShouldSynchronizeMarquee(TaskbarPlaybackState state) =>
+    internal static bool ShouldSynchronizeMarquee(TaskbarPlaybackState state, bool singleLine = false) =>
+        !singleLine &&
         state.SecondaryLyricIsTranslation &&
         !string.IsNullOrWhiteSpace(state.CurrentLyric) &&
         !string.IsNullOrWhiteSpace(state.SecondaryLyric);
@@ -83,7 +95,8 @@ public static class TaskbarPresentation
     /// </summary>
     public static int GetTextTransitionDirection(
         TaskbarPlaybackState previous,
-        TaskbarPlaybackState current)
+        TaskbarPlaybackState current,
+        bool singleLine = false)
     {
         var lyricDirection = GetLyricTransitionDirection(previous, current);
         if (lyricDirection != 0)
@@ -92,7 +105,7 @@ public static class TaskbarPresentation
         }
 
         return ShouldShow(previous) && ShouldShow(current) &&
-            GetDisplayText(previous) != GetDisplayText(current)
+            GetDisplayText(previous, singleLine) != GetDisplayText(current, singleLine)
                 ? 1
                 : 0;
     }

@@ -15,11 +15,6 @@ namespace Lyrider.TaskbarWidget;
 /// </summary>
 public partial class TaskbarWidgetWindow
 {
-    private const double CoverSize = 40;
-    // Three 32 px buttons with the same 4 px margin above and below as on both sides.
-    private const double ControlsHeight = 104;
-    private const double VerticalButtonSize = 32;
-    private const double ExpandedHeight = CoverSize + ControlsHeight;
     private const double VerticalAnchorGap = 8;
     private const double ButtonRevealOffset = -12;
     private static readonly TimeSpan ExpandDelay = TimeSpan.FromMilliseconds(80);
@@ -27,8 +22,6 @@ public partial class TaskbarWidgetWindow
     private static readonly TimeSpan ExpandDuration = TimeSpan.FromMilliseconds(220);
     private static readonly TimeSpan CollapseDuration = TimeSpan.FromMilliseconds(160);
     private static readonly TimeSpan ButtonStagger = TimeSpan.FromMilliseconds(30);
-    private static readonly Rect CollapsedClip = new(0, ControlsHeight, CoverSize, CoverSize);
-    private static readonly Rect ExpandedClip = new(0, 0, CoverSize, ExpandedHeight);
 
     private readonly DispatcherTimer _hoverTimer = new();
     private Color? _accentColor;
@@ -36,10 +29,16 @@ public partial class TaskbarWidgetWindow
     private RectangleGeometry? _expansionClip;
     private int? _iconsBottom;
     private int _expansionGeneration;
+    private TaskbarWidgetMetrics _metrics = TaskbarWidgetMetrics.Standard;
     private bool _isVertical;
     private bool _isExpanded;
     private bool _hasRoomToExpand;
     private bool _reservesExpandedArea;
+
+    private Rect CollapsedClip =>
+        new(0, _metrics.VerticalControlsHeight, _metrics.Thickness, _metrics.Thickness);
+
+    private Rect ExpandedClip => new(0, 0, _metrics.Thickness, _metrics.VerticalExpandedHeight);
 
     /// <summary>
     /// The Windows accent color, translucent so the taskbar keeps showing through and the icons
@@ -67,24 +66,34 @@ public partial class TaskbarWidgetWindow
     private static PixelPoint AlongTaskbar(PixelPoint point, HostContext host) =>
         host.IsVertical ? new PixelPoint(point.Y, point.X) : point;
 
-    private void SetVerticalLayout(bool vertical)
+    private void ApplyBaseLayout(bool vertical, TaskbarWidgetMetrics metrics)
     {
         StopLyricTransition();
         StopMarquee();
         ResetExpansion();
         _isVertical = vertical;
+        _metrics = metrics;
+        Resources["ArtworkSize"] = metrics.ArtworkSize;
+        Resources["PlaceholderFontSize"] = metrics.PlaceholderFontSize;
+        Resources["TextHeight"] = metrics.TextHeight;
+        Resources["ButtonHeight"] = metrics.ButtonHeight;
+        Resources["ButtonIconSize"] = metrics.ButtonIconSize;
+        var secondaryLine = metrics.IsSingleLine ? Visibility.Collapsed : Visibility.Visible;
+        SecondaryMarqueeViewport.Visibility = secondaryLine;
+        OutgoingArtistText.Visibility = secondaryLine;
+        SetDisplayText(TaskbarPresentation.GetDisplayText(_state, metrics.IsSingleLine));
         _expansionClip = vertical ? new RectangleGeometry(CollapsedClip, 6, 6) : null;
         RootBorder.Clip = _expansionClip;
         // Collapsed, the content sits lowered so that the cover at its top fills the visible part.
-        _expansionSlide.Y = vertical ? ControlsHeight : 0;
+        _expansionSlide.Y = vertical ? metrics.VerticalControlsHeight : 0;
         RootBorder.Child.RenderTransform = _expansionSlide;
-        RootBorder.Width = vertical ? CoverSize : LogicalWidth;
-        RootBorder.Height = vertical ? ExpandedHeight : LogicalHeight;
+        RootBorder.Width = vertical ? metrics.Thickness : LogicalWidth;
+        RootBorder.Height = vertical ? metrics.VerticalExpandedHeight : metrics.Thickness;
         TextLayer.Visibility = vertical ? Visibility.Collapsed : Visibility.Visible;
 
         // The horizontal columns and margins are the XAML defaults; UpdateLayoutMode adjusts them.
         // The vertical layout is narrower than the artwork column, which would push it off center.
-        ArtworkColumn.Width = new GridLength(vertical ? 0 : ArtworkColumnWidth);
+        ArtworkColumn.Width = new GridLength(vertical ? 0 : metrics.ArtworkColumnWidth);
         InfoColumn.Width = new GridLength(1, GridUnitType.Star);
         Grid.SetColumn(ArtworkBorder, 0);
         Grid.SetColumn(InfoHost, vertical ? 0 : 1);
@@ -94,9 +103,9 @@ public partial class TaskbarWidgetWindow
             ? System.Windows.HorizontalAlignment.Center
             : System.Windows.HorizontalAlignment.Left;
         ArtworkBorder.VerticalAlignment = vertical ? VerticalAlignment.Top : VerticalAlignment.Center;
-        ArtworkBorder.Margin = vertical ? new Thickness(0, 2, 0, 0) : default;
+        ArtworkBorder.Margin = vertical ? new Thickness(0, (metrics.Thickness - metrics.ArtworkSize) / 2, 0, 0) : default;
         InfoHost.Margin = vertical ? default : new Thickness(6, 0, 2, 0);
-        InfoHost.Height = vertical ? ControlsHeight : double.NaN;
+        InfoHost.Height = vertical ? metrics.VerticalControlsHeight : double.NaN;
         InfoHost.VerticalAlignment = vertical ? VerticalAlignment.Bottom : VerticalAlignment.Stretch;
 
         ControlsPanel.BeginAnimation(OpacityProperty, null);
@@ -116,7 +125,7 @@ public partial class TaskbarWidgetWindow
             ToolTipService.SetIsEnabled(button, !vertical);
             if (vertical)
             {
-                button.Width = VerticalButtonSize;
+                button.Width = metrics.VerticalButtonWidth;
             }
             else
             {
@@ -176,7 +185,7 @@ public partial class TaskbarWidgetWindow
         var current = clip.Rect;
         clip.Rect = expanded ? ExpandedClip : CollapsedClip;
         var currentSlide = _expansionSlide.Y;
-        _expansionSlide.Y = expanded ? 0 : ControlsHeight;
+        _expansionSlide.Y = expanded ? 0 : _metrics.VerticalControlsHeight;
         var duration = expanded ? ExpandDuration : CollapseDuration;
         var easing = new CubicEase { EasingMode = EasingMode.EaseOut };
         var animation = new RectAnimation(current, clip.Rect, duration)
@@ -275,7 +284,7 @@ public partial class TaskbarWidgetWindow
         clip.BeginAnimation(RectangleGeometry.RectProperty, null);
         clip.Rect = CollapsedClip;
         _expansionSlide.BeginAnimation(TranslateTransform.YProperty, null);
-        _expansionSlide.Y = ControlsHeight;
+        _expansionSlide.Y = _metrics.VerticalControlsHeight;
         foreach (var button in new[] { PreviousButton, PlayPauseButton, NextButton })
         {
             button.BeginAnimation(OpacityProperty, null);

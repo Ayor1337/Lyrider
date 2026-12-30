@@ -325,6 +325,115 @@ public sealed class TaskbarWidgetWindowTests
         });
     }
 
+    [DataTestMethod]
+    [DataRow(32, 96u, 28, 24, true)]
+    [DataRow(48, 144u, 28, 24, true)]
+    [DataRow(48, 96u, 40, 36, false)]
+    [DataRow(72, 144u, 40, 36, false)]
+    public void UpdateLayoutMode_TaskbarThickness_KeepsContentInsideTheWidget(
+        int thickness, uint dpi, double height, double artwork, bool singleLine)
+    {
+        RunOnSta(() =>
+        {
+            var window = new TaskbarWidgetWindow();
+            try
+            {
+                SetHost(window, new PixelRect(0, 0, 2560, thickness), TaskbarAlignment.Left, dpi);
+                UpdateLayoutMode(window);
+                window.SetPlaybackState(CreateState("A long lyric that must overflow the viewport", 0));
+                Layout(window, height);
+                DrainDispatcher();
+
+                var root = Find<Border>(window, "RootBorder");
+                Assert.AreEqual(height, root.Height);
+                Assert.AreEqual(216, root.Width);
+                Assert.AreEqual(artwork, Find<Border>(window, "ArtworkBorder").ActualHeight);
+                Assert.AreEqual(singleLine ? Visibility.Collapsed : Visibility.Visible,
+                    Find<Grid>(window, "SecondaryMarqueeViewport").Visibility);
+                foreach (var name in new[] { "ArtworkBorder", "TextViewport", "PlayPauseButton" })
+                {
+                    var element = Find<FrameworkElement>(window, name);
+                    var top = element.TranslatePoint(new Point(), root).Y;
+                    Assert.IsTrue(top >= 0 && top + element.ActualHeight <= height, $"{name} must not be cut off.");
+                }
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    [TestMethod]
+    public void UpdateLayoutMode_TaskbarResized_SwitchesSizesAndBack()
+    {
+        RunOnSta(() =>
+        {
+            var window = new TaskbarWidgetWindow();
+            try
+            {
+                window.SetRightAlignedLyrics(true);
+                window.SetPlaybackState(CreateState("Lyric", 0) with { CurrentLyric = null });
+                foreach (var (thickness, height, column) in new[] { (48, 40, 40), (32, 28, 28), (48, 40, 40) })
+                {
+                    SetHost(window, new PixelRect(0, 0, 1920, thickness), TaskbarAlignment.Left);
+                    UpdateLayoutMode(window);
+
+                    Assert.AreEqual(height, Find<Border>(window, "RootBorder").Height);
+                    Assert.AreEqual(new GridLength(column), ((ColumnDefinition)window.FindName("InfoColumn")).Width,
+                        "The right-aligned layout must survive the resize.");
+                    var narrow = thickness == 32;
+                    Assert.AreEqual(narrow ? "Artist - Song" : "Song", Find<TextBlock>(window, "TitleText").Text);
+                    Assert.AreEqual(narrow ? "" : "Artist", Find<TextBlock>(window, "ArtistText").Text);
+                }
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    [TestMethod]
+    public void PointerHover_NarrowVerticalTaskbar_ExpandsWithinTheTaskbar()
+    {
+        RunOnSta(() =>
+        {
+            var window = new TaskbarWidgetWindow();
+            try
+            {
+                SetHost(window, new PixelRect(0, 0, 32, 1080), TaskbarAlignment.Left);
+                UpdateLayoutMode(window);
+                window.SetPlaybackState(CreateState("Lyric", 0));
+                window.Left = -8000;
+                window.Top = -8000;
+                window.Show();
+                SetField(window, "_hasRoomToExpand", true);
+                var root = Find<Border>(window, "RootBorder");
+                var clip = (RectangleGeometry)root.Clip;
+                Assert.AreEqual(new Rect(0, 76, 28, 28), clip.Rect);
+
+                InvokeHandler(window, "RootBorder_MouseEnter");
+                WaitForTransition();
+                WaitForTransition();
+
+                Assert.AreEqual(new Rect(0, 0, 28, 104), clip.Rect);
+                foreach (var name in new[] { "ArtworkBorder", "PreviousButton", "PlayPauseButton", "NextButton" })
+                {
+                    var element = Find<FrameworkElement>(window, name);
+                    var bounds = element.TransformToAncestor(root)
+                        .TransformBounds(new Rect(element.RenderSize));
+                    Assert.IsTrue(clip.Rect.Contains(bounds), $"{name} must not be cut off.");
+                    Assert.AreEqual(14, bounds.Left + bounds.Width / 2, 0.01, $"{name} must be centered.");
+                }
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
     private static void UseVerticalTaskbar(TaskbarWidgetWindow window)
     {
         SetHost(window, new PixelRect(0, 0, 48, 1080), TaskbarAlignment.Left);
@@ -402,21 +511,22 @@ public sealed class TaskbarWidgetWindowTests
     private static T Find<T>(TaskbarWidgetWindow window, string name) =>
         (T)window.FindName(name);
 
-    private static void Layout(TaskbarWidgetWindow window)
+    private static void Layout(TaskbarWidgetWindow window, double height = 40)
     {
         var root = Find<Border>(window, "RootBorder");
-        root.Measure(new Size(216, 40));
-        root.Arrange(new Rect(0, 0, 216, 40));
+        root.Measure(new Size(216, height));
+        root.Arrange(new Rect(0, 0, 216, height));
         root.UpdateLayout();
     }
 
     private static void SetTaskbarAlignment(TaskbarWidgetWindow window, TaskbarAlignment alignment) =>
         SetHost(window, new PixelRect(0, 0, 1920, 48), alignment);
 
-    private static void SetHost(TaskbarWidgetWindow window, PixelRect taskbar, TaskbarAlignment alignment)
+    private static void SetHost(
+        TaskbarWidgetWindow window, PixelRect taskbar, TaskbarAlignment alignment, uint dpi = 96)
     {
         var hostType = typeof(TaskbarWidgetWindow).GetNestedType("HostContext", BindingFlags.NonPublic)!;
-        var host = Activator.CreateInstance(hostType, (nint)0, taskbar, (uint)96, alignment);
+        var host = Activator.CreateInstance(hostType, (nint)0, taskbar, dpi, alignment);
         typeof(TaskbarWidgetWindow).GetField("_hostContext", BindingFlags.Instance | BindingFlags.NonPublic)!
             .SetValue(window, host);
     }

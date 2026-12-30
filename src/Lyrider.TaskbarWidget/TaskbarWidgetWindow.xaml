@@ -3,6 +3,7 @@
     x:Name="TaskbarWindowRoot"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:sys="clr-namespace:System;assembly=System.Runtime"
     Width="216"
     Height="40"
     AllowsTransparency="True"
@@ -14,11 +15,17 @@
     Topmost="True"
     WindowStyle="None">
     <Window.Resources>
+        <!-- Replaced with the TaskbarWidgetMetrics that fit the taskbar. -->
+        <sys:Double x:Key="ArtworkSize">36</sys:Double>
+        <sys:Double x:Key="PlaceholderFontSize">20</sys:Double>
+        <sys:Double x:Key="TextHeight">35</sys:Double>
+        <sys:Double x:Key="ButtonHeight">32</sys:Double>
+        <sys:Double x:Key="ButtonIconSize">16</sys:Double>
         <SolidColorBrush x:Key="PlaybackButtonHoverBrush" Color="#20FFFFFF" />
         <SolidColorBrush x:Key="PlaybackButtonPressedBrush" Color="#34FFFFFF" />
         <Style x:Key="PlaybackButtonStyle" TargetType="Button">
             <Setter Property="Width" Value="34" />
-            <Setter Property="Height" Value="32" />
+            <Setter Property="Height" Value="{DynamicResource ButtonHeight}" />
             <Setter Property="Padding" Value="0" />
             <Setter Property="Foreground" Value="{Binding Foreground, ElementName=TaskbarWindowRoot}" />
             <Setter Property="Background" Value="Transparent" />
@@ -105,8 +112,8 @@
 
             <Border
                 x:Name="ArtworkBorder"
-                Width="36"
-                Height="36"
+                Width="{DynamicResource ArtworkSize}"
+                Height="{DynamicResource ArtworkSize}"
                 HorizontalAlignment="Left"
                 VerticalAlignment="Center"
                 Background="#18FFFFFF"
@@ -117,7 +124,7 @@
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
                         FontFamily="./Assets/#Lyrider Icons"
-                        FontSize="20"
+                        FontSize="{DynamicResource PlaceholderFontSize}"
                         Text="&#xE8D6;" />
                     <!-- Holds the previous cover while it fades out over the new one. -->
                     <Border
@@ -168,12 +175,12 @@
                     </StackPanel.RenderTransform>
                     <Grid
                         x:Name="TextViewport"
-                        Height="35"
+                        Height="{DynamicResource TextHeight}"
                         ClipToBounds="True"
                         SizeChanged="TextViewport_SizeChanged">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="19" />
-                            <RowDefinition Height="16" />
+                            <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
                         <Grid x:Name="PrimaryMarqueeViewport" ClipToBounds="True">
                             <Canvas>
@@ -250,21 +257,21 @@
                         Click="PreviousButton_Click"
                         Style="{StaticResource PlaybackButtonStyle}"
                         ToolTip="上一首">
-                        <TextBlock FontFamily="./Assets/#Lyrider Icons" FontSize="16" Text="&#xE892;" />
+                        <TextBlock FontFamily="./Assets/#Lyrider Icons" FontSize="{DynamicResource ButtonIconSize}" Text="&#xE892;" />
                     </Button>
                     <Button x:Uid="Taskbar_002"
                         x:Name="PlayPauseButton"
                         Click="PlayPauseButton_Click"
                         Style="{StaticResource PlaybackButtonStyle}"
                         ToolTip="播放/暂停">
-                        <TextBlock x:Name="PlayPauseIcon" FontFamily="./Assets/#Lyrider Icons" FontSize="16" Text="&#xE769;" />
+                        <TextBlock x:Name="PlayPauseIcon" FontFamily="./Assets/#Lyrider Icons" FontSize="{DynamicResource ButtonIconSize}" Text="&#xE769;" />
                     </Button>
                     <Button x:Uid="Taskbar_003"
                         x:Name="NextButton"
                         Click="NextButton_Click"
                         Style="{StaticResource PlaybackButtonStyle}"
                         ToolTip="下一首">
-                        <TextBlock FontFamily="./Assets/#Lyrider Icons" FontSize="16" Text="&#xE893;" />
+                        <TextBlock FontFamily="./Assets/#Lyrider Icons" FontSize="{DynamicResource ButtonIconSize}" Text="&#xE893;" />
                     </Button>
                 </StackPanel>
             </Grid>

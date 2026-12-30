@@ -13,8 +13,6 @@ namespace Lyrider.TaskbarWidget;
 public partial class TaskbarWidgetWindow : Window
 {
     private const double LogicalWidth = 216;
-    private const double LogicalHeight = 40;
-    private const double ArtworkColumnWidth = 40;
     private const double RightAnchorGap = 24;
     private const double MarqueeSpeed = 30;
     private const double MarqueeGap = 24;
@@ -75,6 +73,9 @@ public partial class TaskbarWidgetWindow : Window
 
         /// <summary>The widget keeps its distance to the tray, which moves as tray icons come and go.</summary>
         public bool AnchorsToTray => IsVertical || Alignment == TaskbarAlignment.Left;
+
+        public TaskbarWidgetMetrics Metrics =>
+            TaskbarWidgetMetrics.ForTaskbarThickness(Math.Min(Rect.Width, Rect.Height) * 96d / Dpi);
     }
 
     private readonly record struct AppliedLayout(
@@ -169,26 +170,21 @@ public partial class TaskbarWidgetWindow : Window
             return;
         }
 
-        var displayText = TaskbarPresentation.GetDisplayText(state);
+        var displayText = TaskbarPresentation.GetDisplayText(state, _metrics.IsSingleLine);
         var displayTextChanged =
             !string.Equals(_primaryText, displayText.Primary, StringComparison.Ordinal) ||
             !string.Equals(_secondaryText, displayText.Secondary, StringComparison.Ordinal);
         var marqueeModeChanged =
-            TaskbarPresentation.ShouldSynchronizeMarquee(previousState) !=
-            TaskbarPresentation.ShouldSynchronizeMarquee(state);
-        var textTransitionDirection = TaskbarPresentation.GetTextTransitionDirection(previousState, state);
-        var previousDisplayText = TaskbarPresentation.GetDisplayText(previousState);
-        _primaryText = displayText.Primary;
-        _secondaryText = displayText.Secondary;
+            TaskbarPresentation.ShouldSynchronizeMarquee(previousState, _metrics.IsSingleLine) !=
+            TaskbarPresentation.ShouldSynchronizeMarquee(state, _metrics.IsSingleLine);
+        var textTransitionDirection = TaskbarPresentation.GetTextTransitionDirection(
+            previousState, state, _metrics.IsSingleLine);
+        var previousDisplayText = TaskbarPresentation.GetDisplayText(previousState, _metrics.IsSingleLine);
         if (displayTextChanged || marqueeModeChanged || textTransitionDirection != 0)
         {
             StopMarquee();
         }
-        TitleText.Text = displayText.Primary;
-        MarqueeTitleText.Text = displayText.Primary;
-        ArtistText.Text = displayText.Secondary;
-        ScrollingArtistText.Text = displayText.Secondary;
-        MarqueeArtistText.Text = displayText.Secondary;
+        SetDisplayText(displayText);
         PlayPauseIcon.Text = TaskbarPresentation.GetPlayPauseGlyph(state.IsPlaying);
         UpdatePausedAppearance(!state.IsPlaying);
         SetArtwork(state.ArtworkUrl);
@@ -210,6 +206,17 @@ public partial class TaskbarWidgetWindow : Window
             // The marquee keeps running under the hover controls, so leaving resumes it in place.
             Dispatcher.BeginInvoke(new Action(StartMarquee));
         }
+    }
+
+    private void SetDisplayText(TaskbarDisplayText displayText)
+    {
+        _primaryText = displayText.Primary;
+        _secondaryText = displayText.Secondary;
+        TitleText.Text = displayText.Primary;
+        MarqueeTitleText.Text = displayText.Primary;
+        ArtistText.Text = displayText.Secondary;
+        ScrollingArtistText.Text = displayText.Secondary;
+        MarqueeArtistText.Text = displayText.Secondary;
     }
 
     public async Task RefreshHostAsync(CancellationToken cancellationToken)
@@ -271,11 +278,12 @@ public partial class TaskbarWidgetWindow : Window
                     ? automationBounds.SystemTray
                     : null;
             var scale = host.Dpi / 96d;
-            var physicalWidth = Math.Max(1, (int)Math.Round((host.IsVertical ? CoverSize : LogicalWidth) * scale));
-            var desiredHeight = (int)Math.Round((host.IsVertical ? ExpandedHeight : LogicalHeight) * scale);
+            var physicalWidth = Math.Max(1, (int)Math.Round((host.IsVertical ? _metrics.Thickness : LogicalWidth) * scale));
+            var desiredHeight = (int)Math.Round(
+                (host.IsVertical ? _metrics.VerticalExpandedHeight : _metrics.Thickness) * scale);
             var physicalHeight = Math.Max(1, Math.Min(desiredHeight, frame.Height - (int)Math.Round(4 * scale)));
             var collapsedHeight = host.IsVertical
-                ? Math.Min(physicalHeight, (int)Math.Round(CoverSize * scale))
+                ? Math.Min(physicalHeight, (int)Math.Round(_metrics.Thickness * scale))
                 : physicalHeight;
             if (_widgetSize != (physicalWidth, physicalHeight))
             {
@@ -441,8 +449,8 @@ public partial class TaskbarWidgetWindow : Window
 
     /// <summary>
     /// Switches between the default artwork-left layout, the mirrored right-aligned one and the
-    /// cover-only one for vertical taskbars. The scroll direction stays unchanged;
-    /// <see cref="PrepareMarquee"/> positions the marquee text.
+    /// cover-only one for vertical taskbars, each sized to the taskbar's thickness. The scroll
+    /// direction stays unchanged; <see cref="PrepareMarquee"/> positions the marquee text.
     /// </summary>
     private void UpdateLayoutMode(HostContext? host)
     {
@@ -450,14 +458,15 @@ public partial class TaskbarWidgetWindow : Window
         var rightAligned = !vertical && TaskbarPresentation.UseRightAlignedLayout(
             _rightAlignedLyricsEnabled,
             host?.Alignment ?? TaskbarAlignment.Center);
-        if (vertical == _isVertical && rightAligned == _isRightAligned)
+        var metrics = host?.Metrics ?? TaskbarWidgetMetrics.Standard;
+        if (vertical == _isVertical && rightAligned == _isRightAligned && metrics == _metrics)
         {
             return;
         }
 
-        if (vertical != _isVertical)
+        if (vertical != _isVertical || metrics != _metrics)
         {
-            SetVerticalLayout(vertical);
+            ApplyBaseLayout(vertical, metrics);
         }
         _isRightAligned = rightAligned;
         if (vertical)
@@ -467,9 +476,9 @@ public partial class TaskbarWidgetWindow : Window
 
         ArtworkColumn.Width = rightAligned
             ? new GridLength(1, GridUnitType.Star)
-            : new GridLength(ArtworkColumnWidth);
+            : new GridLength(metrics.ArtworkColumnWidth);
         InfoColumn.Width = rightAligned
-            ? new GridLength(ArtworkColumnWidth)
+            ? new GridLength(metrics.ArtworkColumnWidth)
             : new GridLength(1, GridUnitType.Star);
         Grid.SetColumn(ArtworkBorder, rightAligned ? 1 : 0);
         Grid.SetColumn(InfoHost, rightAligned ? 0 : 1);
@@ -1040,7 +1049,7 @@ public partial class TaskbarWidgetWindow : Window
         }
         TitleText.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
         ScrollingArtistText.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
-        var scrollSecondary = TaskbarPresentation.ShouldSynchronizeMarquee(_state);
+        var scrollSecondary = TaskbarPresentation.ShouldSynchronizeMarquee(_state, _metrics.IsSingleLine);
         var titleWidth = TitleText.DesiredSize.Width;
         var secondaryWidth = ScrollingArtistText.DesiredSize.Width;
         // Synchronized lines share the longer width so they stay in step; independent lines

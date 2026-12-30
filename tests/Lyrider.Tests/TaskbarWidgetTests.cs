@@ -280,6 +280,32 @@ public sealed class TaskbarWidgetTests
         Assert.AreEqual("你好", result.Secondary);
     }
 
+    [DataTestMethod]
+    [DataRow("Hello", "你好", true, "Artist", "Hello")]
+    [DataRow("Hello", "Next line", false, "Artist", "Hello")]
+    [DataRow(null, null, false, "Artist", "Artist - Song")]
+    [DataRow(null, null, false, "", "Song")]
+    public void GetDisplayText_SingleLine_ShowsOnlyTheLyricOrArtistAndTitle(
+        string? lyric, string? secondary, bool isTranslation, string artist, string expected)
+    {
+        var state = new TaskbarPlaybackState(
+            "Song", artist, null, true, true, lyric, secondary, SecondaryLyricIsTranslation: isTranslation);
+
+        Assert.AreEqual(
+            new TaskbarDisplayText(expected, string.Empty),
+            TaskbarPresentation.GetDisplayText(state, singleLine: true));
+    }
+
+    [TestMethod]
+    public void GetTextTransitionDirection_SingleLine_IgnoresTheHiddenSecondaryLine()
+    {
+        var previous = new TaskbarPlaybackState("Song", "Artist", null, true, true, "Hello", "Next line", 0);
+        var current = previous with { SecondaryLyric = "你好", SecondaryLyricIsTranslation = true };
+
+        Assert.AreEqual(0, TaskbarPresentation.GetTextTransitionDirection(previous, current, singleLine: true));
+        Assert.IsFalse(TaskbarPresentation.ShouldSynchronizeMarquee(current, singleLine: true));
+    }
+
     [TestMethod]
     public void SelectSecondaryLyric_TranslationEnabledWithoutTranslation_ShowsNextLyric()
     {
